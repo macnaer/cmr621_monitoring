@@ -36,10 +36,10 @@ are not part of the inventory.
 - 7 MikroTik WiFi access points, the `cap.*` hosts.
 - 10 Hikvision IP cameras.
 
-Only `rtr1.academy` is enabled. The other addresses come from the IPAM, but
-they are not yet approved for monitoring, so every other entry stays
-disabled. Do not enable an entry before its reachability from the monitoring
-VM has been confirmed.
+Every network device with an address is enabled, an unreachable device shows
+up as DOWN in Thruk instead of PENDING. The cameras stay disabled, the IPAM
+has no addresses for them. A device that is added later stays disabled until
+its reachability from the monitoring VM has been confirmed.
 
 Every device with an address becomes a host object, so that it is a member
 of its host groups. The devices that are not enabled are known to the core
@@ -232,8 +232,8 @@ them automatically, and they are listed with their activation conditions in
 
 This bootstrap does not include monitoring alerts to Telegram, Grafana,
 syslog, or long-term metrics storage. Telegram is used only for the Jenkins
-build notifications. Only `rtr1.academy` is enabled; other device checks
-remain disabled pending their approved reachability. Temperature and
+build notifications. Every network device with an address is enabled, the
+cameras remain disabled until they have an address. Temperature and
 hardware checks are enabled only after confirming that the devices expose
 the required sensors. Monitoring alerts to Telegram are integrated only
 after the checks and the recovery behavior have been accepted.

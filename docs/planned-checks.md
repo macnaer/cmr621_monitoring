@@ -1,7 +1,7 @@
 # Planned checks per device class
 
 Additional checks, on top of the checks that are already deployed: host alive,
-SNMP agent and uptime, and for the enabled devices CPU load, memory usage and,
+SNMP agent and uptime, and for the enabled Cisco devices CPU load, memory usage and,
 for the interfaces in scope, status, utilization, errors and discards.
 
 Status of the document: planning. None of the checks below is implemented yet.
