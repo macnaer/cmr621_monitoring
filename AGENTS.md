@@ -76,3 +76,31 @@ When creating or modifying an Agent Skill, follow the format at https://agentski
 - Use progressive disclosure; keep SKILL.md focused and move longer reference material to references/, scripts to scripts/, and static assets to assets/ as appropriate.
 - Validate skills with skills-ref validate <path> when the validator is available.
 - Do not create skills unless requested or needed.
+
+### The skills of this repository
+
+The skills live in `.opencode/skills/` and OpenCode discovers them
+automatically. Load the one that matches the task instead of rederiving its
+rules from the repository.
+
+| ID | Activate when |
+| --- | --- |
+| `cmr621-deploy` | a deployment is prepared or fails, a rollback is needed, the site does not come up |
+| `cmr621-troubleshoot` | checks or host groups behave unexpectedly, the web interface shows something unexpected, a verification script fails on Livestatus data |
+| `cmr621-checks` | a check is added or changed, a threshold changes, the device set or its host groups change, a device is enabled |
+| `cmr621-ipam-sync` | the IPAM changed, devices are added or removed, the host group classification is questioned |
+
+## Documentation
+
+The operational knowledge lives in `docs/`, linked from the README:
+
+- `docs/runbook.md` — deploy, rollback, rotation, lockout recovery, verifying the deployed state.
+- `docs/ci-cd.md` — the Jenkins pipeline, its stages, the branch policy, the scratch validation, the secrets during a run.
+- `docs/checks.md` — the deployed checks, their commands and thresholds.
+- `docs/inventory.md` — the inventory schema, the rendering rules, the validations.
+- `docs/planned-checks.md` — the checks that are planned but not implemented, per device class.
+- `docs/troubleshooting.md` — the known failure modes, their causes and the diagnostics.
+
+Keep the documents in sync with the configuration. A change that alters the
+behavior they describe belongs in the same pull request as the document
+update.
