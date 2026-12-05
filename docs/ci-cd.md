@@ -87,6 +87,18 @@ monitored are reported separately and are not an error.
 Both checks fail the build when the configuration was not applied, and the
 rollback then restores the previous revision.
 
+## Immediate checks after a deployment
+
+After a restart the core spreads the first checks of new services over their
+check interval, so a new service stays PENDING until its first scheduled
+check. After
+the verification the pipeline runs `bootstrap/scripts/schedule_checks.py`,
+which sends `SCHEDULE_FORCED_HOST_CHECK` and
+`SCHEDULE_FORCED_HOST_SVC_CHECKS` through Livestatus for every enabled device,
+the same as Force Check in Thruk. Every service reports a real state within
+seconds. The step is optional, a failure only prints a warning and never
+fails or rolls back the deployment.
+
 ## Rollback
 
 The configuration is not part of the Docker image. `docker/Dockerfile` only

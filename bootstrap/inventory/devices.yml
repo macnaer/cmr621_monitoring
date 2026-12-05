@@ -34,6 +34,12 @@ thresholds:
     critical_percent: 90
   interface_errors_and_discards:
     method: counter_delta
+  # Spanning tree topology changes per VLAN of the Cisco switches. Starting
+  # values without a baseline, calibrate them from the performance data.
+  stp:
+    warning_changes_per_window: 6
+    window_minutes: 60
+    critical_sustained_checks: 3
 
 devices:
   - id: rtr1.academy
@@ -63,6 +69,10 @@ devices:
     ipam_address: 10.7.99.5
     ipam_tags: [cisco, ios, switch]
     hostgroups: [network_devices, cisco_switches]
+    # Uplink to the router: the only path to rtr1.academy, through sw3.academy
+    interfaces:
+      - name: Port-channel1
+        expected_up: true
 
   - id: sw3.academy
     alias: sw3.academy (Cisco switch)
@@ -74,6 +84,10 @@ devices:
     ipam_address: 10.7.99.6
     ipam_tags: [cisco, ios, switch]
     hostgroups: [network_devices, cisco_switches]
+    # Uplink to the router: the direct link to rtr1.academy
+    interfaces:
+      - name: GigabitEthernet0/43
+        expected_up: true
 
   - id: gw1.academy
     alias: gw1.academy (MikroTik router)

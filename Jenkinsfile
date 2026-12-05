@@ -152,6 +152,9 @@ pipeline {
                 error('Thruk did not answer on the HTTPS endpoint')
               }
               sh "sh '${WORKSPACE}/bootstrap/scripts/verify_applied_config.sh' ${COMPOSE_PROJECT} ${revision} '${WORKSPACE}'"
+              // Run every check now instead of spreading the first checks of new
+              // services over their interval. Optional, a failure only warns.
+              sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring python3 /root/ansible_dropin/scripts/schedule_checks.py /omd/sites/demo/tmp/run/live /root/ansible_dropin/inventory/devices.yml || echo 'Could not schedule the immediate checks'"
             }
             env.DEPLOYED = 'true'
             sh "printf '%s\\n' '${revision}' > '${DEPLOY_MARKER}' || echo 'Could not record the deployed revision in ${DEPLOY_MARKER}'"

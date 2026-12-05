@@ -38,7 +38,7 @@ The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at 
 - The contact of the site is omdadmin, defined in bootstrap/nagios/contacts.cfg. Its name has to match the Thruk user, Livestatus compares the authenticated user with the name of the contact. Its notifications are disabled. Naemon requires the notification commands and the notification periods for every contact even when its notifications are disabled, so the file also defines two no-op notification commands and an always-on period. Do not remove them, the configuration check fails without them.
 - A host group without a member is invisible in the web interface, the Livestatus module never returns it. The group authorization is strict, a group is only shown when the user is a contact of every host of the group.
 - Use SNMPv2c for Cisco and MikroTik devices. Cameras are ping-only; do not add SNMP, RTSP, or ONVIF checks for them unless requested.
-- Interface checks are currently limited to the ISR4431 interfaces GigabitEthernet0/0/0 and GigabitEthernet0/0/1.
+- Interface checks are limited to the links listed in the inventory: the ISR4431 interfaces GigabitEthernet0/0/0 and GigabitEthernet0/0/1, the uplink GigabitEthernet0/43 of sw3.academy and Port-channel1 of sw3.school.
 - Resolve interfaces by their names through the available plugin; do not hardcode ifIndex values.
 - Cisco CPU thresholds: warning 80%, critical 95%, using five one-minute Nagios-compatible check attempts.
 - Cisco memory thresholds: warning 80%, critical 90%.

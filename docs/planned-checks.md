@@ -106,6 +106,8 @@ themselves.
   share of the budget.
 - **Open:** are the two Catalyst 2960 PoE models at all? The platform comes
   with and without PoE, a switch without PoE has no such objects.
+- **Status:** not applicable. Both switches answer the POWER-ETHERNET-MIB
+  objects with `No Such Instance`, they have no PoE.
 
 ## 2. Spanning tree topology change rate
 
@@ -117,6 +119,9 @@ themselves.
   sustained rate.
 - **Open:** the rate has to be calibrated with a baseline first, the same
   way the interface error checks are calibrated.
+- **Status:** deployed as the `STP topology changes` service, per VLAN
+  through `community@vlan`, with starting thresholds, see
+  [checks.md](checks.md).
 
 ## 3. Hardware health, temperature, fans and power supplies
 
@@ -141,6 +146,8 @@ themselves.
   auto recovery.
 - **Open:** port security has to be configured on the switch, without it
   there are no objects to read.
+- **Status:** not implemented, port security is not confirmed on the
+  switches.
 
 ## 5. Availability of the uplink to the router
 
@@ -151,6 +158,9 @@ themselves.
   inventory entry.
 - **State:** CRITICAL on a down uplink, the error and discard checks report
   the quality of the link.
+- **Status:** deployed. `sw3.academy` uses `GigabitEthernet0/43`, the
+  direct link to `rtr1.academy`. `sw3.school` has no direct link to the
+  router, it uses `Port-channel1`, the EtherChannel to `sw3.academy`.
 
 # Checks for the MikroTik router, gw1.academy
 
@@ -269,17 +279,17 @@ wireless state is partial and has to be verified first.
 | Unexpected restart | every device | low | high | nothing |
 | CPU load | MikroTik router | low | high | the MIKROTIK-MIB objects |
 | Memory usage | MikroTik router | low | high | the MIKROTIK-MIB objects |
-| Up-link interfaces in the inventory | switches and router | low | high | the interface names |
+| Up-link interfaces in the inventory | switches and router | low | high | deployed for the switches |
 | Board health | MikroTik devices | low | medium | the MIKROTIK-MIB objects |
 | Default route and next hop | edge router | medium | high | the routing protocol |
-| PoE budget | switches | medium | medium | PoE models confirmed |
+| PoE budget | switches | medium | medium | not applicable, no PoE |
 | Associated clients | WiFi devices | high | high | the wireless objects confirmed |
 | Radio state | WiFi devices | high | high | the wireless objects confirmed |
 | CAP registration | WiFi devices | high | high | CAPsMAN coverage confirmed |
 | Registered CAPs | controllers | high | high | CAPsMAN coverage confirmed |
-| Hardware health | Cisco devices | low | medium | the ENVMON objects |
-| STP topology changes | switches | low | medium | a calibrated baseline |
-| Port security | switches | medium | medium | port security configured |
+| Hardware health | Cisco devices | low | medium | deployed for the switches |
+| STP topology changes | switches | low | medium | deployed, thresholds to calibrate |
+| Port security | switches | medium | medium | port security not confirmed |
 | DHCP pool usage | MikroTik router | high | medium | the DHCP objects or the API |
 | Power supply | edge router | medium | medium | the REDUNDANCY objects |
 

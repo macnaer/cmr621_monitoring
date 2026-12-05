@@ -107,6 +107,30 @@
         group: "{{ omd_site }}"
         mode: "0750"
 
+    - name: Create the local plugin directory of the site
+      ansible.builtin.file:
+        path: "/omd/sites/{{ omd_site }}/local/lib/nagios/plugins"
+        state: directory
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0755"
+
+    - name: Install the STP topology change plugin
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/plugins/check_stp_changes_cmr621.py"
+        dest: "/omd/sites/{{ omd_site }}/local/lib/nagios/plugins/check_stp_changes_cmr621"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0755"
+
+    - name: Create the STP plugin state directory
+      ansible.builtin.file:
+        path: "/omd/sites/{{ omd_site }}/var/check_stp_cmr621"
+        state: directory
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0750"
+
     - name: Read the defined host groups
       ansible.builtin.set_fact:
         defined_hostgroups: >-
