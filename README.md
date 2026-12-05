@@ -288,7 +288,7 @@ chmod 600 /home/master/cmr621_monitoring/secrets/snmp_community
 
 ### Telegram build notifications
 
-The pipeline reports its own build results to Telegram. The `post` block sends a message after every build, for successful, failed and aborted runs alike. The message contains the job name, the build number, the branch, the short commit hash, the build result and whether the build was deployed to the monitoring VM.
+The pipeline reports its own build results to Telegram. The `post` block sends a message after every build, for successful, failed and aborted runs alike. The message contains the job name, the build number, the branch, the short commit hash, the build result and whether the build was deployed to the monitoring VM. The job runs with `skipDefaultCheckout()`, so the Checkout stage stores the branch returned by `checkout scm` in `GIT_BRANCH`; a multibranch job uses `BRANCH_NAME` instead. The `origin/` prefix is removed, and `unknown` is shown only when neither source nor Git itself reports a branch.
 
 The bot token and the chat id come from the Jenkins credential store as two Secret text credentials:
 
