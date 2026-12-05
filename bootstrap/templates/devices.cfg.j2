@@ -5,7 +5,7 @@ define host {
     host_name {{ device.id }}
     alias {{ device.alias }}
     address {{ device.address }}
-    hostgroups {{ 'ip_cameras' if device.kind == 'camera' else 'network_devices' }}
+    hostgroups {{ device.hostgroups | join(',') }}
     check_command check-host-alive
     max_check_attempts 3
     check_interval 1

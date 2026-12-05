@@ -1,5 +1,20 @@
 schema_version: 1
 
+# The inventory mirrors the IPAM at http://10.7.99.101:8000/api/ip-addresses/.
+# Regenerate the device list with bootstrap/scripts/sync_ipam.py.
+#
+# Per device:
+#   id           host name in Naemon, the dns_name of the IPAM record
+#   address      the address that Naemon polls
+#   enabled      false until the address is approved for monitoring
+#   ipam_address the address that the IPAM reports, kept for comparison
+#   ipam_tags    the IPAM tags the device carries, the audit trail of the
+#                hostgroup classification
+#   hostgroups   the Naemon hostgroups the device belongs to
+#
+# The IPAM also lists 425 workstations tagged "pc". They are not monitored
+# and are not part of this inventory.
+
 thresholds:
   cpu:
     warning_percent: 80
@@ -15,18 +30,6 @@ thresholds:
     method: counter_delta
 
 devices:
-  - id: cisco-catalyst-2960-01
-    alias: Cisco Catalyst 2960 1
-    kind: network
-    vendor: cisco
-    address: null
-    enabled: false
-  - id: cisco-catalyst-2960-02
-    alias: Cisco Catalyst 2960 2
-    kind: network
-    vendor: cisco
-    address: null
-    enabled: false
   - id: rtr1.academy
     alias: rtr1.academy (Cisco ISR4431/K9)
     model: Cisco ISR4431/K9
@@ -35,86 +38,223 @@ devices:
     address: 10.7.0.101
     enabled: true
     snmp_profile: network_ro
+    ipam_address: 10.5.5.2
+    ipam_tags: [cisco, router]
+    hostgroups: [network_devices, cisco_routers]
     interfaces:
       - name: GigabitEthernet0/0/0
         expected_up: true
       - name: GigabitEthernet0/0/1
         expected_up: true
-  - id: mikrotik-rb750gl-01
-    alias: MikroTik RB750GL 1
+
+  - id: sw3.school
+    alias: sw3.school (Cisco switch)
+    kind: network
+    vendor: cisco
+    address: 10.7.99.5
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 10.7.99.5
+    ipam_tags: [cisco, ios, switch]
+    hostgroups: [network_devices, cisco_switches]
+
+  - id: sw3.academy
+    alias: sw3.academy (Cisco switch)
+    kind: network
+    vendor: cisco
+    address: 10.7.99.6
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 10.7.99.6
+    ipam_tags: [cisco, ios, switch]
+    hostgroups: [network_devices, cisco_switches]
+
+  - id: gw1.academy
+    alias: gw1.academy (MikroTik router)
     kind: network
     vendor: mikrotik
-    address: null
+    address: 10.5.5.1
     enabled: false
-  - id: mikrotik-rb750gl-02
-    alias: MikroTik RB750GL 2
+    snmp_profile: network_ro
+    ipam_address: 10.5.5.1
+    ipam_tags: [ios, mikrotik, router, routeros-7]
+    hostgroups: [network_devices, mikrotik_routers]
+
+  - id: wifi.academy
+    alias: wifi.academy (MikroTik WiFi controller)
     kind: network
     vendor: mikrotik
-    address: null
+    address: 172.16.1.2
     enabled: false
-  - id: mikrotik-rb750gl-03
-    alias: MikroTik RB750GL 3
+    snmp_profile: network_ro
+    ipam_address: 172.16.1.2
+    ipam_tags: [mikrotik, router, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_routers, mikrotik_wifi_caps]
+
+  - id: wifi.school
+    alias: wifi.school (MikroTik WiFi controller)
     kind: network
     vendor: mikrotik
-    address: null
+    address: 192.168.1.2
     enabled: false
+    snmp_profile: network_ro
+    ipam_address: 192.168.1.2
+    ipam_tags: [mikrotik, router, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_routers, mikrotik_wifi_caps]
+
+  - id: cap.floor1.academy
+    alias: cap.floor1.academy (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 172.16.0.1
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 172.16.0.1
+    ipam_tags: [mikrotik, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
+  - id: cap.floor2.academy
+    alias: cap.floor2.academy (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 172.16.0.2
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 172.16.0.2
+    ipam_tags: [mikrotik, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
+  - id: cap.floor3.academy
+    alias: cap.floor3.academy (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 172.16.0.3
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 172.16.0.3
+    ipam_tags: [mikrotik, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
+  - id: cap.floor1-kz.academy
+    alias: cap.floor1-kz.academy (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 172.16.0.4
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 172.16.0.4
+    ipam_tags: [mikrotik, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
+  - id: cap.floor1.school
+    alias: cap.floor1.school (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 192.168.0.1
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 192.168.0.1
+    ipam_tags: [mikrotik, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
+  - id: cap.floor2.school
+    alias: cap.floor2.school (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 192.168.0.2
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 192.168.0.2
+    ipam_tags: [mikrotik, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
+  - id: cap.floor4.school
+    alias: cap.floor4.school (MikroTik WiFi CAP)
+    kind: network
+    vendor: mikrotik
+    address: 192.168.0.4
+    enabled: false
+    snmp_profile: network_ro
+    ipam_address: 192.168.0.4
+    ipam_tags: [mikrotik, routeros-7, WI-FI]
+    hostgroups: [network_devices, mikrotik_wifi_caps]
+
   - id: hikvision-camera-01
     alias: Hikvision camera 1
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-02
     alias: Hikvision camera 2
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-03
     alias: Hikvision camera 3
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-04
     alias: Hikvision camera 4
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-05
     alias: Hikvision camera 5
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-06
     alias: Hikvision camera 6
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-07
     alias: Hikvision camera 7
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-08
     alias: Hikvision camera 8
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-09
     alias: Hikvision camera 9
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]
+
   - id: hikvision-camera-10
     alias: Hikvision camera 10
     kind: camera
     vendor: hikvision
     address: null
     enabled: false
+    hostgroups: [ip_cameras]

@@ -15,12 +15,17 @@ The OMD image bundles optional tools, but this project exposes only its HTTPS we
 
 ## Monitored devices
 
-The inventory is in `bootstrap/inventory/devices.yml`. The Cisco ISR4431 is configured as `rtr1.academy` at `10.7.0.101`. Other device addresses have not been provided, so those entries remain disabled. Do not invent addresses; enable entries only after their addresses are supplied and approved.
+The inventory is in `bootstrap/inventory/devices.yml` and mirrors the IPAM at `http://10.7.99.101:8000/api/ip-addresses/`. The IPAM holds the network devices; the workstations it lists with the tag `pc` are not monitored and are not part of the inventory.
 
-- 2 Cisco Catalyst 2960 switches.
-- 1 Cisco ISR4431/K9 router.
-- 3 MikroTik RB750GL routers running RouterOS 7.
+- 1 Cisco router, `rtr1.academy`, monitored at `10.7.0.101`.
+- 2 Cisco switches, `sw3.school` and `sw3.academy`.
+- 3 MikroTik routers, `gw1.academy` and the WiFi controllers `wifi.academy` and `wifi.school`.
+- 7 MikroTik WiFi access points, the `cap.*` hosts.
 - 10 Hikvision IP cameras.
+
+Only `rtr1.academy` is enabled. The other addresses come from the IPAM, but they are not yet approved for monitoring, so every other entry stays disabled. Do not enable an entry before its reachability from the monitoring VM has been confirmed.
+
+The IPAM reports `10.5.5.2` for `rtr1.academy` while the monitoring uses `10.7.0.101`. The router answers on both addresses, so the inventory keeps the monitored address in `address` and records the IPAM address in `ipam_address`.
 
 The current generated configuration supports ICMP host checks and an SNMPv2c uptime service for enabled network devices. Cameras use ICMP only. Cisco devices also receive CPU and memory checks. The enabled ISR4431 receives checks for status, utilization, errors, and discards on the two listed interfaces. MikroTik CPU/memory and hardware sensor checks remain pending validation against the devices' available OIDs.
 
@@ -37,6 +42,39 @@ Initial thresholds recorded in the inventory:
 - Temperature thresholds must come from the device vendor where available.
 - Errors and discards are evaluated using the check_nwc_health plugin's rate-based checks and default thresholds; tune these after observing a baseline.
 - CPU checks use five one-minute Nagios attempts to avoid alerting on a brief spike.
+
+## Host groups
+
+The Naemon host groups are defined in `bootstrap/nagios/hostgroups.cfg`. Every device in the inventory lists the groups it belongs to in its `hostgroups` field.
+
+| Host group | Members | Rule |
+| --- | --- | --- |
+| `network_devices` | 13 | every network device |
+| `cisco_routers` | 1 | the IPAM tags `cisco` and `router` |
+| `cisco_switches` | 2 | the IPAM tags `cisco` and `switch` |
+| `mikrotik_routers` | 3 | the IPAM tags `mikrotik` and `router` |
+| `mikrotik_wifi_caps` | 9 | the IPAM tags `mikrotik` and `WI-FI` |
+| `ip_cameras` | 0 | the IPAM tags `camera` or `hikvision` |
+
+`wifi.academy` and `wifi.school` are MikroTik WiFi controllers that also route, so they belong to `mikrotik_routers` and to `mikrotik_wifi_caps` at the same time.
+
+The IPAM currently holds no camera entries, so `ip_cameras` stays empty until the cameras are registered in the IPAM with a camera tag, or their addresses are added to the inventory.
+
+The playbook validates that every host group a device references is defined and that no host name is used twice.
+
+## IPAM synchronisation
+
+`bootstrap/scripts/sync_ipam.py` compares the inventory with the IPAM:
+
+```sh
+python bootstrap/scripts/sync_ipam.py
+```
+
+It prints the devices of the IPAM grouped by their host group and the differences to the inventory. The exit code is 0 when the inventory matches the IPAM and 1 when it does not, so the script can be used as a check as well.
+
+`--emit` prints the YAML fragment for the devices that are missing from the inventory, ready to be pasted into `bootstrap/inventory/devices.yml`. Devices that are already in the inventory are skipped.
+
+After a change in the IPAM, run the script, update the inventory and open a pull request. The inventory stays the source of truth for the monitoring configuration; the IPAM only provides the device list.
 
 ## Prerequisites
 

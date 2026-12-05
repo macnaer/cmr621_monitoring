@@ -25,13 +25,16 @@ Act as the engineer responsible for designing, configuring, and maintaining this
 
 ## Device inventory and monitoring scope
 
-The source inventory is bootstrap/inventory/devices.yml.
+The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at http://10.7.99.101:8000/api/ip-addresses/; regenerate the device list with bootstrap/scripts/sync_ipam.py and review the diff before it is committed.
 
-- 2 Cisco Catalyst 2960 switches.
-- 1 Cisco ISR4431/K9 router: hostname rtr1.academy, address 10.7.0.101.
-- 3 MikroTik RB750GL routers running RouterOS 7.
-- 10 Hikvision IP cameras.
-- Only rtr1.academy is currently enabled. Leave other devices disabled until their management addresses are supplied and approved.
+- The IPAM lists 13 network devices and 425 workstations tagged `pc`. The workstations are not monitored and must not be added to the inventory.
+- 1 Cisco router: rtr1.academy, monitored at 10.7.0.101. The IPAM reports 10.5.5.2 for it; the inventory keeps both in `address` and `ipam_address`.
+- 2 Cisco switches: sw3.school and sw3.academy.
+- 3 MikroTik routers: gw1.academy and the WiFi controllers wifi.academy and wifi.school.
+- 7 MikroTik WiFi access points: the cap.* hosts.
+- 10 Hikvision IP cameras without an address. The IPAM has no camera entries.
+- Only rtr1.academy is currently enabled. Leave every other device disabled until its address is approved and its reachability from the monitoring VM is confirmed.
+- The host groups are cisco_routers, cisco_switches, mikrotik_routers, mikrotik_wifi_caps and ip_cameras, plus network_devices as the umbrella group of all network devices. Every device lists its groups in its `hostgroups` field; the playbook rejects an undefined group.
 - Use SNMPv2c for Cisco and MikroTik devices. Cameras are ping-only; do not add SNMP, RTSP, or ONVIF checks for them unless requested.
 - Interface checks are currently limited to the ISR4431 interfaces GigabitEthernet0/0/0 and GigabitEthernet0/0/1.
 - Resolve interfaces by their names through the available plugin; do not hardcode ifIndex values.
@@ -54,7 +57,7 @@ The source inventory is bootstrap/inventory/devices.yml.
 ## Change and deployment workflow
 
 1. Review the current branch, repository instructions, and relevant configuration before changes.
-2. Update the Git source files; do not make untracked live edits on the VM.
+2. Update the Git source files; do not make untracked live edits on the VM. After a change in the IPAM, run `python bootstrap/scripts/sync_ipam.py` and commit the updated inventory together with the configuration change.
 3. Validate the relevant YAML and rendered objects. Before deployment, validate Naemon's configuration in the OMD site, for example with naemon -v etc/naemon/naemon.cfg from the site environment.
 4. Deploy manually only after validation; keep a known-good Git revision for rollback.
 5. Report exactly which checks ran. Do not claim a Docker, Ansible, or live SNMP test passed unless it actually ran.
