@@ -20,7 +20,7 @@ Act as the engineer responsible for designing, configuring, and maintaining this
 - Current bundle: OMD Labs 5.70, with Naemon and Thruk.
 - OMD Labs 5.70 does not include Nagios Core. Its supported core choices in this deployment are Naemon, Icinga 2, or none. Do not configure Nagios Core in this image. Naemon is Nagios-compatible, but is not Nagios Core.
 - Git is the source of truth. A Jenkins pipeline on the `remote-docker` agent validates the configuration, builds the image, and deploys the `main` branch to the monitoring VM; other branches are validated but never deployed. A failed smoke test restores the previous image. Manual deployment stays available for recovery.
-- Telegram notifications are the final implementation phase.
+- Monitoring alerts to Telegram are the final implementation phase. The Jenkins pipeline already sends Telegram notifications about its own build results; that is a separate concern and does not replace the monitoring alerts.
 - Grafana, centralized syslog, and long-term metrics storage are currently out of scope. Do not add them without approval.
 
 ## Device inventory and monitoring scope
@@ -46,6 +46,7 @@ The source inventory is bootstrap/inventory/devices.yml.
 
 - Never commit SNMP community strings, OMD/Thruk passwords, Telegram tokens, or other secrets.
 - Local secrets belong in the ignored secrets/ directory and are injected using Docker secrets. Do not output secret values in logs, examples, or chat.
+- The Telegram bot token and chat id live in the Jenkins credential store as Secret text credentials `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`. `secrets/.env` holds the same values under the keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`; the pipeline never reads that file. Keep both in sync after a rotation.
 - SNMPv2c is unencrypted. Use read-only community credentials and restrict UDP/161 access to the monitoring server.
 - Thruk is published on 10.7.99.103:8443. Restrict access with the VM firewall to the administration network.
 - Do not expose additional service ports without approval.

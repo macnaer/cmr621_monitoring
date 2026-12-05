@@ -1,6 +1,7 @@
 # Local secrets and environment files
 /secrets/*
 !/secrets/README.md
+!/secrets/.env.example
 .env
 
 # Runtime data
