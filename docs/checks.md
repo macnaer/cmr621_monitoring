@@ -21,10 +21,12 @@ agent of the device answers with the configured community.
 | Interface errors | `check_nwc_interface_errors_cmr621` | the interfaces of the inventory | the plugin defaults, calibrated later |
 | Interface discards | `check_nwc_interface_discards_cmr621` | the interfaces of the inventory | the plugin defaults, calibrated later |
 
-Only `rtr1.academy` is enabled today, so the table above is live for that
-device only. The interfaces in scope are `GigabitEthernet0/0/0` and
-`GigabitEthernet0/0/1`, resolved by name through the plugin, never by a
-hardcoded ifIndex.
+Every network device with an address is enabled. The CPU and memory checks
+run on the Cisco devices only, the MikroTik devices receive the host alive
+and the SNMP agent and uptime checks until their MIB objects are confirmed.
+The cameras stay disabled, they have no address yet. The interfaces in scope
+are `GigabitEthernet0/0/0` and `GigabitEthernet0/0/1` of `rtr1.academy`,
+resolved by name through the plugin, never by a hardcoded ifIndex.
 
 The CPU check uses five one-minute attempts, so that a brief spike does not
 raise an alert. The errors and discards checks are rate based, they compare
