@@ -76,7 +76,7 @@ define service {
     use generic-service
     host_name {{ device.id }}
     service_description Temporary discovery interfaces
-    check_command check_nwc_list_interfaces_cmr621
+    check_command check_nwc_interfaces_discovery_cmr621
     contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 1
     check_interval 60
