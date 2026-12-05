@@ -24,6 +24,8 @@ pipeline {
   environment {
     COMPOSE_PROJECT = 'cmr621_monitoring'
     SECRETS_DIR    = '/home/master/cmr621_monitoring/secrets'
+    DEPLOY_DIR     = '/home/master/cmr621_monitoring'
+    DEPLOY_MARKER  = '/home/master/cmr621_monitoring/.deployed-revision'
     IMAGE          = 'cmr621/omd-labs-monitoring:1.0'
     ROLLBACK_IMAGE = 'cmr621/omd-labs-monitoring:rollback'
   }
@@ -93,20 +95,19 @@ pipeline {
       when { environment name: 'IS_MAIN', value: 'true' }
       steps {
         script {
+          def revision = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          def previousRevision = ''
+          if (fileExists(DEPLOY_MARKER)) {
+            previousRevision = readFile(DEPLOY_MARKER).trim()
+          }
+          if (previousRevision && !(previousRevision ==~ /[0-9a-f]{40}/)) {
+            echo "The recorded revision ${previousRevision} is not a commit hash, it is ignored"
+            previousRevision = ''
+          }
+          echo "Deploying revision ${revision}. The deployed revision is ${previousRevision ?: 'none'}"
           try {
             sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate"
-            sh """
-              for i in \$(seq 1 36); do
-                if docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'omd status' | grep -q 'naemon:.*running'; then
-                  echo 'The OMD site is running'
-                  exit 0
-                fi
-                echo "waiting for the OMD site, attempt \$i"
-                sleep 5
-              done
-              echo 'The OMD site did not start within the timeout'
-              exit 1
-            """
+            sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT}"
             sh "docker compose -p ${COMPOSE_PROJECT} ps"
             sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'omd status'"
             sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'cd ~ && naemon -v tmp/naemon/naemon.cfg'"
@@ -120,10 +121,40 @@ pipeline {
               error('Thruk did not answer on the HTTPS endpoint')
             }
             env.DEPLOYED = 'true'
+            sh "printf '%s\\n' '${revision}' > '${DEPLOY_MARKER}' || echo 'Could not record the deployed revision in ${DEPLOY_MARKER}'"
           } catch (err) {
-            echo 'Deployment verification failed, restoring the previous image'
+            echo 'Deployment verification failed, restoring the previous image and configuration'
             sh "docker image tag ${ROLLBACK_IMAGE} ${IMAGE} || true"
-            sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
+            // The configuration is not part of the image, it is mounted from the
+            // workspace. Restoring the image alone would leave the new
+            // configuration in place, so the previous revision is checked out
+            // before the container is recreated.
+            boolean configurationRestored = false
+            if (previousRevision) {
+              def known = sh(
+                script: "git cat-file -e '${previousRevision}^{commit}'",
+                returnStatus: true
+              ) == 0
+              if (known) {
+                sh "git checkout '${previousRevision}' -- bootstrap"
+                sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
+                sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT} || echo 'The OMD site did not come back after the rollback'"
+                // The workspace holds the new revision again, the running
+                // container keeps the configuration of the previous revision.
+                sh "git checkout HEAD -- bootstrap"
+                configurationRestored = true
+                echo "Restored the configuration of revision ${previousRevision}"
+              } else {
+                echo "The revision ${previousRevision} is not in the workspace, the configuration was not restored"
+                echo "Recover manually: git -C ${DEPLOY_DIR} checkout ${previousRevision} && docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate"
+              }
+            } else {
+              echo 'No deployed revision was recorded, only the image was restored'
+            }
+            if (!configurationRestored) {
+              sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
+              sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT} || echo 'The OMD site did not come back after the rollback'"
+            }
             throw err
           }
         }
