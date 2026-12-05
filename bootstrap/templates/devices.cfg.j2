@@ -1,6 +1,11 @@
 # Generated from the Git inventory at revision {{ cmr621_revision | default('unknown', true) }}.
 # Edit bootstrap/inventory/devices.yml instead.
-{% for device in monitoring_inventory.devices if device.enabled | bool %}
+#
+# Every device with an address becomes a host object, so that it is a member
+# of its host groups and the groups show up in the web interface. Only the
+# devices that are enabled are checked, the other ones carry
+# active_checks_enabled 0 until their monitoring is approved.
+{% for device in monitoring_inventory.devices if device.address %}
 define host {
     use generic-host
     host_name {{ device.id }}
@@ -8,37 +13,46 @@ define host {
     address {{ device.address }}
     hostgroups {{ device.hostgroups | join(',') }}
     check_command check-host-alive
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 1
     retry_interval 1
+{% if not device.enabled | bool %}
+    active_checks_enabled 0
+    notes The checks of this device are not enabled yet.
+{% endif %}
 }
-{% if device.kind == 'network' %}
+{% if device.enabled | bool and device.kind == 'network' %}
 define service {
     use generic-service
     host_name {{ device.id }}
     service_description SNMP agent and uptime
     check_command check_snmp_sysuptime_cmr621
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 5
     retry_interval 1
 }
 {% if device.vendor == 'cisco' %}
 {% set cpu = monitoring_inventory.thresholds.cpu %}
+{% set memory = monitoring_inventory.thresholds.memory %}
 define service {
     use generic-service
     host_name {{ device.id }}
     service_description CPU load
     check_command check_nwc_cpu_cmr621!{{ cpu.warning_percent }}!{{ cpu.critical_percent }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 5
     check_interval 1
     retry_interval 1
 }
-{% set memory = monitoring_inventory.thresholds.memory %}
+
 define service {
     use generic-service
     host_name {{ device.id }}
     service_description Memory usage
     check_command check_nwc_memory_cmr621!{{ memory.warning_percent }}!{{ memory.critical_percent }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 5
     retry_interval 1
@@ -51,6 +65,7 @@ define service {
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} status
     check_command check_nwc_interface_status_cmr621!{{ interface.name }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 1
     retry_interval 1
@@ -62,6 +77,7 @@ define service {
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} utilization
     check_command check_nwc_interface_usage_cmr621!{{ interface.name }}!{{ utilization.warning_percent }}!{{ utilization.critical_percent }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 5
     retry_interval 1
@@ -72,6 +88,7 @@ define service {
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} errors
     check_command check_nwc_interface_errors_cmr621!{{ interface.name }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 5
     retry_interval 1
@@ -82,6 +99,7 @@ define service {
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} discards
     check_command check_nwc_interface_discards_cmr621!{{ interface.name }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 5
     retry_interval 1

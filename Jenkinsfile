@@ -116,6 +116,7 @@ pipeline {
               sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'omd status'"
               sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'cd ~ && naemon -v tmp/naemon/naemon.cfg'"
               sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring python3 /root/ansible_dropin/scripts/check_monitored_hosts.py /omd/sites/demo/tmp/run/live /root/ansible_dropin/inventory/devices.yml"
+              sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring python3 /root/ansible_dropin/scripts/check_applied_state.py /omd/sites/demo/tmp/run/live /root/ansible_dropin/inventory/devices.yml /omd/sites/demo/etc/naemon/conf.d/cmr621-hostgroups.cfg"
               def code = sh(
                 script: "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1/demo/",
                 returnStdout: true

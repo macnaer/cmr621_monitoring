@@ -7,6 +7,9 @@ Usage:
 The script queries the Livestatus API of the core, compares the known hosts
 with the enabled devices from the Git inventory and exits with 0 when every
 enabled device is monitored.
+
+The core also knows the devices whose checks are not enabled yet. They are
+reported as known but not monitored and are not an error.
 """
 
 import json
@@ -22,7 +25,9 @@ def query_hosts(socket_path):
     connection.settimeout(15)
     try:
         connection.connect(socket_path)
-        connection.sendall(b"GET hosts\nOutputFormat: json\n")
+        connection.sendall(
+            b"GET hosts\nColumns: name active_checks_enabled\nOutputFormat: json\n"
+        )
         # The Livestatus socket waits for the client to signal the end of the
         # request by closing the write side of the connection.
         connection.shutdown(socket.SHUT_WR)
@@ -73,10 +78,19 @@ def main():
         print("Unexpected Livestatus response, the name column is missing")
         return 1
     index = header.index("name")
-    names = sorted(row[index] for row in rows[1:])
-    print("Hosts known to the core: {0}".format(", ".join(names)))
+    checks_index = header.index("active_checks_enabled") if "active_checks_enabled" in header else None
+    monitored = set()
+    known = set()
+    for row in rows[1:]:
+        name = row[index]
+        known.add(name)
+        if checks_index is None or str(row[checks_index]) in ("1", "true", "yes"):
+            monitored.add(name)
     expected = enabled_devices(sys.argv[2])
-    missing = [name for name in expected if name not in names]
+    print("Hosts known to the core: {0}".format(", ".join(sorted(known))))
+    if known - monitored:
+        print("Known but not monitored: {0}".format(", ".join(sorted(known - monitored))))
+    missing = [name for name in expected if name not in monitored]
     if missing:
         print("Enabled devices missing from the core: {0}".format(", ".join(missing)))
         return 1
