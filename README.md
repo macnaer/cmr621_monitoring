@@ -73,6 +73,8 @@ Two rules of the Livestatus module decide which host groups the web interface sh
 - A host group without a member is never shown. The membership is built from the host objects of the core, so a group fills up as soon as a device of the group becomes a host object.
 - The group authorization is `strict` by default. A group is only shown when the logged in user is a contact of every host of the group. The contact of the site is `omdadmin`, the same name as the Thruk user, and it is defined in `bootstrap/nagios/contacts.cfg`. Its notifications are disabled, the Telegram notifications are still deferred.
 
+Naemon requires the notification commands and the notification periods for every contact, no matter whether its notifications are enabled. The contact uses two no-op commands and an always-on period from the same file. They exist only to satisfy the configuration check. When the Telegram notifications are implemented, the no-op commands are replaced.
+
 So the groups of the devices that are not enabled yet are visible with their members, while a group without any host object, `ip_cameras` for now, stays hidden until the cameras have an address.
 
 ## IPAM synchronisation
@@ -184,7 +186,10 @@ Pipeline stages:
 5. Keep the currently running image as the rollback image.
 6. Build the image.
 7. Run an Ansible syntax check inside the built image.
-8. Deploy with `docker compose -p cmr621_monitoring up -d --force-recreate`, wait until the OMD site reports the core as running, and verify it: container state, OMD status, validation of the runtime Naemon configuration, the list of hosts known to the core, an HTTPS request to the Thruk endpoint, and the check that the running configuration really comes from the deployed revision.
+8. Run the whole playbook in a scratch container against the demo site of the image. The container is thrown away, the production volume is not touched. A broken configuration fails the build here, before the production deployment.
+9. Deploy with `docker compose -p cmr621_monitoring up -d --force-recreate`, wait until the OMD site reports the core as running, and verify it: container state, OMD status, validation of the runtime Naemon configuration, the list of hosts known to the core, an HTTPS request to the Thruk endpoint, and the check that the running configuration really comes from the deployed revision.
+
+The scratch container of stage 8 gets the two secret files mounted read-only, because the playbook reads them. The values do not reach the workspace or the log, the playbook tasks that touch them run with `no_log`.
 
 Only commits that belong to `main` are deployed. The check uses the branch name when the job runs as a multibranch pipeline and `git merge-base --is-ancestor HEAD origin/main` otherwise, because the branch condition does not apply to a plain Pipeline job. If the verification after the deployment fails, the pipeline restores the rollback image and the previous configuration in the same stage, see the next section.
 

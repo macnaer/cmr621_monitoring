@@ -142,6 +142,21 @@
             monitoring_inventory.devices | map(attribute='id') | list | unique | list | length
         fail_msg: "The inventory contains a duplicate host name."
 
+    - name: Find the project configuration files of previous deployments
+      ansible.builtin.find:
+        paths: "/omd/sites/{{ omd_site }}/etc/naemon/conf.d"
+        patterns: "cmr621-*.cfg"
+      register: project_config_files
+
+    - name: Remove the project configuration files of previous deployments
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ project_config_files.files }}"
+      # The site lives in a persistent volume. Without this step a file that a
+      # later revision removed would stay in the volume and break the
+      # configuration check of a rollback to an earlier revision.
+
     - name: Install host groups
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/nagios/hostgroups.cfg"
