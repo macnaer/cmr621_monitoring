@@ -7,6 +7,7 @@
     omd_site: demo
     monitoring_inventory: "{{ lookup('ansible.builtin.file', playbook_dir + '/inventory/devices.yml') | from_yaml }}"
     snmp_community: "{{ lookup('ansible.builtin.file', '/run/secrets/snmp_community') | trim }}"
+    cmr621_revision: "{{ lookup('ansible.builtin.env', 'CMR621_REVISION') | default('unknown', true) }}"
   tasks:
     - name: Select Naemon as the monitoring core
       ansible.builtin.command:

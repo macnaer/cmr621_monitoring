@@ -171,9 +171,46 @@ Pipeline stages:
 5. Keep the currently running image as the rollback image.
 6. Build the image.
 7. Run an Ansible syntax check inside the built image.
-8. Deploy with `docker compose -p cmr621_monitoring up -d --force-recreate`, wait until the OMD site reports the core as running, and verify it: container state, OMD status, validation of the runtime Naemon configuration, the list of hosts known to the core, and an HTTPS request to the Thruk endpoint.
+8. Deploy with `docker compose -p cmr621_monitoring up -d --force-recreate`, wait until the OMD site reports the core as running, and verify it: container state, OMD status, validation of the runtime Naemon configuration, the list of hosts known to the core, an HTTPS request to the Thruk endpoint, and the check that the running configuration really comes from the deployed revision.
 
-Only commits that belong to `main` are deployed. The check uses the branch name when the job runs as a multibranch pipeline and `git merge-base --is-ancestor HEAD origin/main` otherwise, because the branch condition does not apply to a plain Pipeline job. If the verification after the deployment fails, the pipeline restores the rollback image and restarts the container in the same stage.
+Only commits that belong to `main` are deployed. The check uses the branch name when the job runs as a multibranch pipeline and `git merge-base --is-ancestor HEAD origin/main` otherwise, because the branch condition does not apply to a plain Pipeline job. If the verification after the deployment fails, the pipeline restores the rollback image and the previous configuration in the same stage, see the next section.
+
+### Verifying the applied configuration
+
+Every deployment carries the Git revision into the container through `CMR621_REVISION` in the Compose environment. The playbook reads it and records it in the generated configuration:
+
+```
+# Generated from the Git inventory at revision 8f1c2d3e....
+```
+
+After the deployment the pipeline checks that the running container really uses this configuration. The check lives in `bootstrap/scripts/verify_applied_config.sh` and compares:
+
+- the generated file in the container, it has to carry the revision of the build,
+- the copied files in the container, they have to be byte identical to the ones in the workspace.
+
+The check fails the build when the configuration was not applied, and the rollback then restores the previous revision.
+
+The revision of the running configuration can be read at any time:
+
+```sh
+docker compose -p cmr621_monitoring exec -T monitoring \
+  head -1 /omd/sites/demo/etc/naemon/conf.d/cmr621-devices.cfg
+```
+
+### Rollback
+
+The configuration is not part of the Docker image. `docker/Dockerfile` only adds `apache2-utils` to the upstream OMD image, so the image changes only when the Dockerfile changes. The configuration is mounted from the workspace into the container at `/root/ansible_dropin` and applied by the Ansible playbook when the container starts.
+
+Restoring the image alone therefore leaves the new configuration in place. After every successful deployment the pipeline records the deployed revision in `/home/master/cmr621_monitoring/.deployed-revision`. When the verification fails, it restores the rollback image, checks the recorded revision out into the workspace, recreates the container and waits for the site. The configuration of the previous revision is live again, and the workspace is then restored to the new revision. The rollback passes the recorded revision into the container as well, so a configuration that carries the stamp shows the revision that is really running.
+
+If the recorded revision is not in the workspace, for example after the agent was reinstalled, the pipeline cannot restore the configuration and prints the manual recovery command:
+
+```sh
+git -C /home/master/cmr621_monitoring checkout <revision>
+docker compose -p cmr621_monitoring up -d --force-recreate
+```
+
+The waiting for the site lives in `bootstrap/scripts/wait_for_site.sh`. It is used by the deployment and by the rollback, because a running core also means that the startup playbook finished.
 
 ### Jenkins job configuration
 

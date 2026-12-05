@@ -58,8 +58,8 @@ The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at 
 
 1. Review the current branch, repository instructions, and relevant configuration before changes.
 2. Update the Git source files; do not make untracked live edits on the VM. After a change in the IPAM, run `python bootstrap/scripts/sync_ipam.py` and commit the updated inventory together with the configuration change.
-3. Validate the relevant YAML and rendered objects. Before deployment, validate Naemon's configuration in the OMD site, for example with naemon -v etc/naemon/naemon.cfg from the site environment.
-4. Deploy manually only after validation; keep a known-good Git revision for rollback.
+3. Validate the relevant YAML and rendered objects. Before deployment, validate Naemon's configuration in the OMD site, for example with naemon -v etc/naemon/naemon.cfg from the site environment. The generated configuration carries the Git revision it was built from, and the pipeline verifies that the running container uses this revision, so a deployment that did not apply the configuration fails the build instead of passing silently.
+4. Deploy manually only after validation; keep a known-good Git revision for rollback. The pipeline records the deployed revision in `/home/master/cmr621_monitoring/.deployed-revision` and restores it together with the image when the verification after the deployment fails, because the configuration is mounted from the workspace and is not part of the image.
 5. Report exactly which checks ran. Do not claim a Docker, Ansible, or live SNMP test passed unless it actually ran.
 6. Never let a pipeline read secret values into the workspace or logs. The Compose file resolves secret files from `${SECRETS_DIR:-./secrets}`, and only the deployment administrator keeps the files on the server.
 7. Never keep the secret files inside a Jenkins workspace. The Git plugin removes untracked files before checkout, which would destroy the secrets. Store them outside the workspace and pass the directory to Compose through `SECRETS_DIR`.
