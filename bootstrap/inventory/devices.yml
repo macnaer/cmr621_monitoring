@@ -73,6 +73,12 @@ devices:
     interfaces:
       - name: Port-channel1
         expected_up: true
+      # Members of Port-channel1 to sw3.academy. The port channel stays up when one
+      # member fails, these entries report the loss of the redundancy.
+      - name: GigabitEthernet0/45
+        expected_up: true
+      - name: GigabitEthernet0/46
+        expected_up: true
 
   - id: sw3.academy
     alias: sw3.academy (Cisco switch)
@@ -87,6 +93,12 @@ devices:
     # Uplink to the router: the direct link to rtr1.academy
     interfaces:
       - name: GigabitEthernet0/43
+        expected_up: true
+      # Members of Port-channel1 to sw3.school. The port channel stays up when one
+      # member fails, these entries report the loss of the redundancy.
+      - name: GigabitEthernet0/45
+        expected_up: true
+      - name: GigabitEthernet0/46
         expected_up: true
 
   - id: gw1.academy

@@ -160,7 +160,10 @@ themselves.
   the quality of the link.
 - **Status:** deployed. `sw3.academy` uses `GigabitEthernet0/43`, the
   direct link to `rtr1.academy`. `sw3.school` has no direct link to the
-  router, it uses `Port-channel1`, the EtherChannel to `sw3.academy`.
+  router, it uses `Port-channel1`, the EtherChannel to `sw3.academy`. The
+  members `GigabitEthernet0/45` and `GigabitEthernet0/46` are monitored on
+  both switches, so the loss of one member is reported although the port
+  channel stays up.
 
 # Checks for the MikroTik router, gw1.academy
 
