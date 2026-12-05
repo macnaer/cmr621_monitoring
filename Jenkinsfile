@@ -141,16 +141,17 @@ pipeline {
   post {
     always {
       script {
-        def result = currentBuild.result ?: 'SUCCESS'
-        def icon = result == 'SUCCESS' ? '✅' : (result == 'ABORTED' ? '⚠️' : '❌')
-        def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: 'unknown'
-        def commit = catchError(
-          returnStatus: true,
-          returnStdout: true,
-          script: 'git rev-parse --short HEAD'
-        ).trim() ?: 'unknown'
-        def deploy = env.DEPLOYED == 'true' ? 'deployed' : 'not deployed'
         try {
+          def result = currentBuild.result ?: 'SUCCESS'
+          def icon = result == 'SUCCESS' ? '✅' : (result == 'ABORTED' ? '⚠️' : '❌')
+          def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: 'unknown'
+          def commit = 'unknown'
+          try {
+            commit = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() ?: 'unknown'
+          } catch (gitError) {
+            echo "Could not read the commit hash: ${gitError}"
+          }
+          def deploy = env.DEPLOYED == 'true' ? 'deployed' : 'not deployed'
           withCredentials([
             string(credentialsId: 'TELEGRAM_TOKEN_CMR621', variable: 'TELEGRAM_TOKEN_CMR621'),
             string(credentialsId: 'CHAT_ID_CMR621', variable: 'TELEGRAM_CHAT_ID_CMR621')
