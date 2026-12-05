@@ -91,6 +91,10 @@ It prints the devices of the IPAM grouped by their host group and the difference
 
 After a change in the IPAM, run the script, update the inventory and open a pull request. The inventory stays the source of truth for the monitoring configuration; the IPAM only provides the device list.
 
+## Planned checks
+
+The checks that are planned but not implemented yet are described per device class in [docs/planned-checks.md](docs/planned-checks.md): the Cisco edge router, the Cisco switches, the MikroTik router and the WiFi devices. Every planned check names the MIB it relies on, the state it reports and what has to be confirmed on the device before its thresholds are fixed. The document also carries the order of implementation and the open items, the routing session with the ISP among them.
+
 ## Prerequisites
 
 Create two local secret files before starting Compose. Never commit them:
