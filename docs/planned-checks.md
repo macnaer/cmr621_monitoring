@@ -126,6 +126,8 @@ themselves.
   has a hardware health mode for Cisco devices, the mode and the supported
   objects have to be confirmed per platform.
 - **State:** OK, WARNING and CRITICAL with the thresholds of the vendor.
+- **Status:** deployed for both switches as the `Hardware health` service,
+  see [checks.md](checks.md).
 
 ## 4. Port security violations
 
