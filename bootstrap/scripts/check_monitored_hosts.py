@@ -26,7 +26,8 @@ def query_hosts(socket_path):
     try:
         connection.connect(socket_path)
         connection.sendall(
-            b"GET hosts\nColumns: name active_checks_enabled\nOutputFormat: json\n"
+            b"GET hosts\nColumns: name active_checks_enabled\n"
+            b"ColumnHeaders: on\nOutputFormat: json\n"
         )
         # The Livestatus socket waits for the client to signal the end of the
         # request by closing the write side of the connection.
