@@ -31,13 +31,16 @@ resolved by name through the plugin, never by a hardcoded ifIndex.
 
 The Cisco switches also carry three temporary discovery services,
 `Temporary discovery interfaces`, `Temporary discovery PoE` and `Temporary
-discovery STP`. They only print what the switches expose, the interface
-names, the PoE objects of POWER-ETHERNET-MIB and the STP topology change
-counter of BRIDGE-MIB. A missing object shows up in the output as the SNMP
+discovery STP`. They only print what the switches expose: the status, the
+alias and the speed of every interface, so that the uplink to the router can
+be identified by its description, the PoE objects of POWER-ETHERNET-MIB and
+the STP topology change counter of BRIDGE-MIB. The interface discovery
+reports the interfaces without a link as down, so its non-OK state is
+expected. A missing object shows up in the output as the SNMP
 error, for example `No Such Object`, which is the answer the discovery is
 for. Service descriptions must not contain characters from
-`illegal_object_name_chars`, parentheses among them. They are removed once the uplinks, the PoE budget and the STP checks
-are implemented.
+`illegal_object_name_chars`, parentheses among them. They are removed once
+the uplinks, the PoE budget and the STP checks are implemented.
 
 The CPU check uses five one-minute attempts, so that a brief spike does not
 raise an alert. The errors and discards checks are rate based, they compare
