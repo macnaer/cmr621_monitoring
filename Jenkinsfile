@@ -42,6 +42,9 @@ pipeline {
         sh "test -d '${SECRETS_DIR}'"
         sh "test -f '${SECRETS_DIR}/omd_admin_password'"
         sh "test -f '${SECRETS_DIR}/snmp_community'"
+        // curl runs on the agent host for the Telegram notification below. The
+        // notification is optional, so a missing curl must not block the build.
+        sh 'command -v curl || echo "curl is missing on the agent, the Telegram notification will fail"'
       }
     }
 
@@ -116,12 +119,72 @@ pipeline {
             if (code.isEmpty() || code == '000') {
               error('Thruk did not answer on the HTTPS endpoint')
             }
+            env.DEPLOYED = 'true'
           } catch (err) {
             echo 'Deployment verification failed, restoring the previous image'
             sh "docker image tag ${ROLLBACK_IMAGE} ${IMAGE} || true"
             sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
             throw err
           }
+        }
+      }
+    }
+  }
+
+  // Telegram notification about the build result.
+  //
+  // The bot token and the chat id come from the Jenkins credential store as
+  // Secret text credentials with the ids TELEGRAM_TOKEN_CMR621 and
+  // CHAT_ID_CMR621. The notification never influences the build result: a
+  // missing credential or an unreachable Telegram API only produces a warning
+  // in the build log.
+  post {
+    always {
+      script {
+        def result = currentBuild.result ?: 'SUCCESS'
+        def icon = result == 'SUCCESS' ? '✅' : (result == 'ABORTED' ? '⚠️' : '❌')
+        def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: 'unknown'
+        def commit = catchError(
+          returnStatus: true,
+          returnStdout: true,
+          script: 'git rev-parse --short HEAD'
+        ).trim() ?: 'unknown'
+        def deploy = env.DEPLOYED == 'true' ? 'deployed' : 'not deployed'
+        try {
+          withCredentials([
+            string(credentialsId: 'TELEGRAM_TOKEN_CMR621', variable: 'TELEGRAM_TOKEN_CMR621'),
+            string(credentialsId: 'CHAT_ID_CMR621', variable: 'TELEGRAM_CHAT_ID_CMR621')
+          ]) {
+            withEnv([
+              "TELEGRAM_ICON=${icon}",
+              "TELEGRAM_JOB=${env.JOB_NAME}",
+              "TELEGRAM_BUILD=${env.BUILD_NUMBER}",
+              "TELEGRAM_BRANCH=${branch}",
+              "TELEGRAM_COMMIT=${commit}",
+              "TELEGRAM_RESULT=${result}",
+              "TELEGRAM_DEPLOY=${deploy}"
+            ]) {
+              // The token must not appear in the process arguments, so the
+              // request URL is passed to curl through a private config file.
+              sh(label: 'Notify Telegram', script: """
+                set -eu
+                message_file="\$(mktemp)"
+                config_file="\$(mktemp)"
+                trap 'rm -f "\$message_file" "\$config_file"' EXIT
+                chmod 600 "\$config_file"
+                printf '%s %s #%s\\nBranch: %s\\nCommit: %s\\nResult: %s\\nDeploy: %s\\n' \\
+                  "\$TELEGRAM_ICON" "\$TELEGRAM_JOB" "\$TELEGRAM_BUILD" \\
+                  "\$TELEGRAM_BRANCH" "\$TELEGRAM_COMMIT" "\$TELEGRAM_RESULT" \\
+                  "\$TELEGRAM_DEPLOY" > "\$message_file"
+                printf 'url = "https://api.telegram.org/bot%s/sendMessage"\\ndata-urlencode = "chat_id=%s"\\n' \\
+                  "\$TELEGRAM_TOKEN_CMR621" "\$TELEGRAM_CHAT_ID_CMR621" > "\$config_file"
+                curl -sS -f --max-time 20 --config "\$config_file" \\
+                  --data-urlencode "text@\$message_file"
+              """)
+            }
+          }
+        } catch (err) {
+          echo "Telegram notification failed: ${err}"
         }
       }
     }

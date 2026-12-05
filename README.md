@@ -8,7 +8,7 @@ Initial Docker-based implementation for the CMR621 network monitoring system.
 - Runtime: OMD Labs 5.70 container, configured to use Naemon and Thruk.
 - Configuration source of truth: this Git repository.
 - CI: a Jenkins pipeline on the remote-docker agent deploys the main branch to the monitoring VM.
-- Notifications: Telegram is intentionally deferred to the final implementation phase.
+- Notifications: monitoring alerts to Telegram are intentionally deferred to the final implementation phase. The Jenkins pipeline already reports its own build results to Telegram.
 - Grafana and centralized syslog are out of scope for the current deployment.
 
 The OMD image bundles optional tools, but this project exposes only its HTTPS web endpoint and configures Naemon with Thruk as the default UI. OMD Labs 5.70 does not include Nagios Core; Naemon is the supported Nagios-compatible core in this image. The container is Debian-based; the VM host remains Ubuntu Server 26.04.
@@ -176,7 +176,28 @@ chmod 600 /home/master/cmr621_monitoring/secrets/omd_admin_password
 chmod 600 /home/master/cmr621_monitoring/secrets/snmp_community
 ```
 
+### Telegram build notifications
+
+The pipeline reports its own build results to Telegram. The `post` block sends a message after every build, for successful, failed and aborted runs alike. The message contains the job name, the build number, the branch, the short commit hash, the build result and whether the build was deployed to the monitoring VM.
+
+The bot token and the chat id come from the Jenkins credential store as two Secret text credentials:
+
+| Credential ID | Content |
+| --- | --- |
+| `TELEGRAM_TOKEN_CMR621` | the Telegram bot token |
+| `CHAT_ID_CMR621` | the chat id that receives the messages |
+
+The pipeline binds them to the variables `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`.
+
+`secrets/.env` keeps the same two values as a local copy for the deployment administrator, under the keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`. The pipeline never reads that file, so create or update both Jenkins credentials whenever the values change.
+
+The notification never influences the build result. A missing credential, a wrong token or an unreachable Telegram API only adds a `Telegram notification failed` warning to the build log.
+
+The token is not passed as a command line argument. The request URL is written to a temporary file with mode 0600 and handed to curl through `--config`; the file is removed when the step ends, also when the request fails.
+
+The `Verify agent` stage checks that curl is available on the agent host, because the notification runs on the host and not inside the monitoring container. A missing curl only produces a warning there and never blocks the build.
+
 
 ## Current implementation boundary
 
-This bootstrap does not include Telegram, Grafana, syslog, or long-term metrics storage. Only `rtr1.academy` is enabled; other device checks remain disabled pending their management IPs. Temperature/hardware checks will be enabled only after confirming that the devices expose the required sensors. Telegram must be integrated only after the checks and recovery behavior have been accepted.
+This bootstrap does not include monitoring alerts to Telegram, Grafana, syslog, or long-term metrics storage. Telegram is used only for the Jenkins build notifications. Only `rtr1.academy` is enabled; other device checks remain disabled pending their management IPs. Temperature/hardware checks will be enabled only after confirming that the devices expose the required sensors. Telegram must be integrated only after the checks and recovery behavior have been accepted.
