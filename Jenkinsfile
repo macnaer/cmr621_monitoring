@@ -91,6 +91,26 @@ pipeline {
       }
     }
 
+    // The deployment runs the playbook in the production container. A broken
+    // configuration would stop the site and the rollback cannot always repair
+    // the volume. This stage runs the playbook in a scratch container first,
+    // against the demo site of the image. The container is thrown away, the
+    // production volume is not touched. A failure here stops the build before
+    // the production deployment.
+    stage('Validate deployment in a scratch container') {
+      steps {
+        sh """
+          docker run --rm \\
+            -e CMR621_REVISION=scratch \\
+            -v "\${PWD}/bootstrap:/root/ansible_dropin:ro" \\
+            -v "\${SECRETS_DIR}/omd_admin_password:/run/secrets/omd_admin_password:ro" \\
+            -v "\${SECRETS_DIR}/snmp_community:/run/secrets/snmp_community:ro" \\
+            --entrypoint ansible-playbook \\
+            \${IMAGE} -i localhost, -c local /root/ansible_dropin/playbook.yml
+        """
+      }
+    }
+
     stage('Deploy and verify') {
       when { environment name: 'IS_MAIN', value: 'true' }
       steps {
