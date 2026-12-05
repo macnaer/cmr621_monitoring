@@ -25,6 +25,10 @@ The inventory is in `bootstrap/inventory/devices.yml` and mirrors the IPAM at `h
 
 Only `rtr1.academy` is enabled. The other addresses come from the IPAM, but they are not yet approved for monitoring, so every other entry stays disabled. Do not enable an entry before its reachability from the monitoring VM has been confirmed.
 
+Every device with an address becomes a host object in the generated configuration, so that it is a member of its host groups. The devices that are not enabled carry `active_checks_enabled 0`, they are known to the core but are not checked. Such a host shows up as `UP` in the web interface with `never` as its last check, the note of the host says that its checks are not enabled yet.
+
+The devices without an address are not rendered at all, because Naemon requires an address for a host. The ten camera placeholders stay out of the configuration until their addresses are known.
+
 The IPAM reports `10.5.5.2` for `rtr1.academy` while the monitoring uses `10.7.0.101`. The router answers on both addresses, so the inventory keeps the monitored address in `address` and records the IPAM address in `ipam_address`.
 
 The current generated configuration supports ICMP host checks and an SNMPv2c uptime service for enabled network devices. Cameras use ICMP only. Cisco devices also receive CPU and memory checks. The enabled ISR4431 receives checks for status, utilization, errors, and discards on the two listed interfaces. MikroTik CPU/memory and hardware sensor checks remain pending validation against the devices' available OIDs.
@@ -61,6 +65,15 @@ The Naemon host groups are defined in `bootstrap/nagios/hostgroups.cfg`. Every d
 The IPAM currently holds no camera entries, so `ip_cameras` stays empty until the cameras are registered in the IPAM with a camera tag, or their addresses are added to the inventory.
 
 The playbook validates that every host group a device references is defined and that no host name is used twice.
+
+### Why a host group can be invisible in the web interface
+
+Two rules of the Livestatus module decide which host groups the web interface shows:
+
+- A host group without a member is never shown. The membership is built from the host objects of the core, so a group fills up as soon as a device of the group becomes a host object.
+- The group authorization is `strict` by default. A group is only shown when the logged in user is a contact of every host of the group. The contact of the site is `omdadmin`, the same name as the Thruk user, and it is defined in `bootstrap/nagios/contacts.cfg`. Its notifications are disabled, the Telegram notifications are still deferred.
+
+So the groups of the devices that are not enabled yet are visible with their members, while a group without any host object, `ip_cameras` for now, stays hidden until the cameras have an address.
 
 ## IPAM synchronisation
 
@@ -177,18 +190,31 @@ Only commits that belong to `main` are deployed. The check uses the branch name 
 
 ### Verifying the applied configuration
 
-Every deployment carries the Git revision into the container through `CMR621_REVISION` in the Compose environment. The playbook reads it and records it in the generated configuration:
+The configuration has to reach the core in two steps, and both of them are checked.
+
+**The files.** Every deployment carries the Git revision into the container through `CMR621_REVISION` in the Compose environment. The playbook reads it and records it in the generated configuration:
 
 ```
 # Generated from the Git inventory at revision 8f1c2d3e....
 ```
 
-After the deployment the pipeline checks that the running container really uses this configuration. The check lives in `bootstrap/scripts/verify_applied_config.sh` and compares:
+**The precached object configuration.** Naemon is started by OMD with the option `-u`, it reads the pre-processed object configuration from `var/naemon/objects.precache` instead of the object files in `etc/naemon/conf.d`. The playbook regenerates that file with `naemon -pv` after it has written the configuration, and the command also verifies it, so a broken configuration stops the container before the core starts. Without this step the core keeps the configuration of the previous deployment.
 
-- the generated file in the container, it has to carry the revision of the build,
-- the copied files in the container, they have to be byte identical to the ones in the workspace.
+After the deployment the pipeline checks the configuration twice.
 
-The check fails the build when the configuration was not applied, and the rollback then restores the previous revision.
+**The files.** `bootstrap/scripts/verify_applied_config.sh` compares the generated file in the container, it has to carry the revision of the build, and the copied files in the container, they have to be byte identical to the ones in the workspace.
+
+**The running state.** The files in the site can be correct while the core runs something else, so the pipeline reads the state of the core from the Livestatus API and compares it with the repository. `bootstrap/scripts/check_applied_state.py` checks that
+
+- every device of the inventory is known by the core,
+- its host groups match the inventory,
+- the active checks are enabled exactly for the enabled devices,
+- the contact of the inventory is assigned to the host,
+- every host group of the configuration is loaded by the core.
+
+A host group without a member is reported as a note, it is invisible in the web interface until one of its devices is enabled.
+
+Both checks fail the build when the configuration was not applied, and the rollback then restores the previous revision.
 
 The revision of the running configuration can be read at any time:
 

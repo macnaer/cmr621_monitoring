@@ -158,10 +158,38 @@
         group: "{{ omd_site }}"
         mode: "0644"
 
-    - name: Render enabled device objects from the Git inventory
+    - name: Install the contacts
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/nagios/contacts.cfg"
+        dest: "/omd/sites/{{ omd_site }}/etc/naemon/conf.d/cmr621-contacts.cfg"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0644"
+
+    - name: Render the device objects from the Git inventory
       ansible.builtin.template:
         src: "{{ playbook_dir }}/templates/devices.cfg.j2"
         dest: "/omd/sites/{{ omd_site }}/etc/naemon/conf.d/cmr621-devices.cfg"
         owner: "{{ omd_site }}"
         group: "{{ omd_site }}"
         mode: "0644"
+
+    - name: Check whether the site uses a precached object configuration
+      ansible.builtin.shell:
+        cmd: >-
+          grep -E '^precached_object_file='
+          /omd/sites/{{ omd_site }}/tmp/naemon/naemon.cfg || true
+        executable: /bin/bash
+      register: precache_setting
+      changed_when: false
+
+    - name: Regenerate the precached object configuration
+      ansible.builtin.shell:
+        cmd: >-
+          su - {{ omd_site }} -c
+          'cd ~ && naemon -pv tmp/naemon/naemon.cfg'
+        executable: /bin/bash
+      when: "'precached_object_file=' in precache_setting.stdout"
+      register: precache_result
+      changed_when: "'precache' in precache_result.stdout"
+
