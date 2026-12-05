@@ -35,6 +35,8 @@ are resolved by name through the plugin, never by a hardcoded ifIndex:
 | `rtr1.academy` | `GigabitEthernet0/0/1` | LAN, link to `sw3.academy` |
 | `sw3.academy` | `GigabitEthernet0/43` | uplink to `rtr1.academy` |
 | `sw3.school` | `Port-channel1` | EtherChannel to `sw3.academy`, the only path of the switch to the router |
+| `sw3.school` | `GigabitEthernet0/45`, `GigabitEthernet0/46` | members of `Port-channel1`, the loss of one member is the loss of the redundancy |
+| `sw3.academy` | `GigabitEthernet0/45`, `GigabitEthernet0/46` | members of `Port-channel1` to `sw3.school`, the loss of one member is the loss of the redundancy |
 
 The STP check is the plugin `bootstrap/plugins/check_stp_changes_cmr621.py`,
 which the playbook installs into `/omd/sites/demo/local/lib/nagios/plugins`.
