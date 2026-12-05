@@ -32,7 +32,12 @@ def query(socket_path, table, columns):
     connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     connection.settimeout(15)
     try:
-        request = "GET {0}\nColumns: {1}\nOutputFormat: json\n".format(table, " ".join(columns))
+        # Livestatus omits the row of the column names as soon as Columns: is
+        # used. ColumnHeaders: on brings it back, the row is needed to map the
+        # values of a row to their column.
+        request = "GET {0}\nColumns: {1}\nColumnHeaders: on\nOutputFormat: json\n".format(
+            table, " ".join(columns)
+        )
         connection.connect(socket_path)
         connection.sendall(request.encode("utf-8"))
         # The Livestatus socket waits for the client to signal the end of the
