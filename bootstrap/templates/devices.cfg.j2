@@ -70,39 +70,16 @@ define service {
     retry_interval 1
 }
 
-# Temporary discovery services, see bootstrap/nagios/commands.cfg.
-# Remove them after the uplinks, PoE and STP objects have been reviewed.
+{% set stp = monitoring_inventory.thresholds.stp %}
 define service {
     use generic-service
     host_name {{ device.id }}
-    service_description Temporary discovery interfaces
-    check_command check_nwc_interfaces_discovery_cmr621
+    service_description STP topology changes
+    check_command check_stp_changes_cmr621!{{ stp.warning_changes_per_window }}!{{ stp.critical_sustained_checks }}!{{ stp.window_minutes * 60 }}
     contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 1
-    check_interval 60
-    retry_interval 60
-}
-
-define service {
-    use generic-service
-    host_name {{ device.id }}
-    service_description Temporary discovery PoE
-    check_command check_snmp_poe_discovery_cmr621
-    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
-    max_check_attempts 1
-    check_interval 60
-    retry_interval 60
-}
-
-define service {
-    use generic-service
-    host_name {{ device.id }}
-    service_description Temporary discovery STP
-    check_command check_snmp_stp_discovery_cmr621
-    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
-    max_check_attempts 1
-    check_interval 60
-    retry_interval 60
+    check_interval 5
+    retry_interval 5
 }
 {% endif %}
 {% endif %}
