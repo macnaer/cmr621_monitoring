@@ -1,4 +1,5 @@
-# Generated from the Git inventory. Edit bootstrap/inventory/devices.yml instead.
+# Generated from the Git inventory at revision {{ cmr621_revision | default('unknown', true) }}.
+# Edit bootstrap/inventory/devices.yml instead.
 {% for device in monitoring_inventory.devices if device.enabled | bool %}
 define host {
     use generic-host

@@ -14,6 +14,9 @@ services:
     environment:
       ANSIBLE_DROPIN: /root/ansible_dropin
       ANSIBLE_VERBOSITY: "0"
+      # The Git revision of the configuration. The pipeline sets it, the
+      # generated configuration records it and the verification compares it.
+      CMR621_REVISION: ${CMR621_REVISION:-unknown}
       TZ: Europe/Kyiv
     volumes:
       - omd-sites:/omd/sites

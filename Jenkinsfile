@@ -106,19 +106,25 @@ pipeline {
           }
           echo "Deploying revision ${revision}. The deployed revision is ${previousRevision ?: 'none'}"
           try {
-            sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate"
-            sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT}"
-            sh "docker compose -p ${COMPOSE_PROJECT} ps"
-            sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'omd status'"
-            sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'cd ~ && naemon -v tmp/naemon/naemon.cfg'"
-            sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring python3 /root/ansible_dropin/scripts/check_monitored_hosts.py /omd/sites/demo/tmp/run/live /root/ansible_dropin/inventory/devices.yml"
-            def code = sh(
-              script: "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1/demo/",
-              returnStdout: true
-            ).trim()
-            echo "Thruk HTTPS status: ${code}"
-            if (code.isEmpty() || code == '000') {
-              error('Thruk did not answer on the HTTPS endpoint')
+            // The revision reaches the container through the Compose
+            // environment, the playbook records it in the generated
+            // configuration and the verification compares it afterwards.
+            withEnv(["CMR621_REVISION=${revision}"]) {
+              sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate"
+              sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT}"
+              sh "docker compose -p ${COMPOSE_PROJECT} ps"
+              sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'omd status'"
+              sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring su - demo -c 'cd ~ && naemon -v tmp/naemon/naemon.cfg'"
+              sh "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring python3 /root/ansible_dropin/scripts/check_monitored_hosts.py /omd/sites/demo/tmp/run/live /root/ansible_dropin/inventory/devices.yml"
+              def code = sh(
+                script: "docker compose -p ${COMPOSE_PROJECT} exec -T monitoring curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1/demo/",
+                returnStdout: true
+              ).trim()
+              echo "Thruk HTTPS status: ${code}"
+              if (code.isEmpty() || code == '000') {
+                error('Thruk did not answer on the HTTPS endpoint')
+              }
+              sh "sh '${WORKSPACE}/bootstrap/scripts/verify_applied_config.sh' ${COMPOSE_PROJECT} ${revision} '${WORKSPACE}'"
             }
             env.DEPLOYED = 'true'
             sh "printf '%s\\n' '${revision}' > '${DEPLOY_MARKER}' || echo 'Could not record the deployed revision in ${DEPLOY_MARKER}'"
@@ -137,8 +143,10 @@ pipeline {
               ) == 0
               if (known) {
                 sh "git checkout '${previousRevision}' -- bootstrap"
-                sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
-                sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT} || echo 'The OMD site did not come back after the rollback'"
+                withEnv(["CMR621_REVISION=${previousRevision}"]) {
+                  sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
+                  sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT} || echo 'The OMD site did not come back after the rollback'"
+                }
                 // The workspace holds the new revision again, the running
                 // container keeps the configuration of the previous revision.
                 sh "git checkout HEAD -- bootstrap"
@@ -152,8 +160,10 @@ pipeline {
               echo 'No deployed revision was recorded, only the image was restored'
             }
             if (!configurationRestored) {
-              sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
-              sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT} || echo 'The OMD site did not come back after the rollback'"
+              withEnv(["CMR621_REVISION=unknown"]) {
+                sh "docker compose -p ${COMPOSE_PROJECT} up -d --force-recreate || true"
+                sh "sh '${WORKSPACE}/bootstrap/scripts/wait_for_site.sh' ${COMPOSE_PROJECT} || echo 'The OMD site did not come back after the rollback'"
+              }
             }
             throw err
           }
