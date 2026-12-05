@@ -1,0 +1,315 @@
+# Planned checks per device class
+
+Additional checks, on top of the checks that are already deployed: host alive,
+SNMP agent and uptime, and for the enabled devices CPU load, memory usage and,
+for the interfaces in scope, status, utilization, errors and discards.
+
+Status of the document: planning. None of the checks below is implemented yet.
+
+## Preconditions on the devices
+
+The checks rely on objects the devices have to expose over SNMPv2c with the
+read-only community. They have to be confirmed per device before the
+thresholds are fixed.
+
+For the Cisco devices, rtr1.academy, sw3.school and sw3.academy:
+
+```sh
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.1        # SNMPv2-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.2.2.1    # IF-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.4        # ipRouteTable
+snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.13    # CISCO-ENVMON-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.14    # CISCO-POWER-REDUNDANCY-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.109   # CISCO-PROCESS-MIB
+```
+
+For the MikroTik devices, gw1.academy, wifi.academy, wifi.school and the
+seven CAPs. RouterOS 7 exposes its own MIB, some objects depend on the
+firmware and on the configuration of the device:
+
+```sh
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.2.2.1    # IF-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988     # MIKROTIK-MIB
+```
+
+# Checks for rtr1.academy, the Cisco ISR4431 edge router
+
+## 1. Default route and next hop reachability
+
+- **Detects:** the uplink is physically up, but there is no route to the
+  internet, or the next hop does not answer. The router stays reachable from
+  the management network, so the host check stays green.
+- **Implementation:** `ipRouteTable` (`1.3.6.1.2.1.4.21`) or
+  `ipCidrRouteTable` (CISCO-IP-ROUTE-MIB) for the default route, plus a
+  reachability check of the next hop.
+- **State:** CRITICAL when no default route is present in the table, or when
+  the next hop does not answer.
+- **Open:** is the default route static or learned? A learned route changes
+  the table during a convergence, the check needs a grace period to avoid
+  false positives.
+
+## 2. Unexpected restart of the device
+
+- **Detects:** the router rebooted by itself, a crash, a watchdog reset or a
+  power event, and runs normally again now. Nothing else in the current set
+  reports this.
+- **Implementation:** `sysUpTime` (`1.3.6.1.2.1.1.3`). The existing uptime
+  check reports the value as performance data only.
+- **State:** CRITICAL when the uptime is below a threshold, for example 600
+  seconds, so that a restart inside the last ten minutes is reported.
+- **Note:** applies to every device of the inventory, not only to the router.
+
+## 3. Power supply and loss of redundancy
+
+- **Detects:** one power supply of the router failed. The device keeps
+  running, but without any redundancy, so the next failure takes the edge
+  router down.
+- **Implementation:** CISCO-POWER-REDUNDANCY-MIB, `ciscoPowerSupplyStatus`,
+  and CISCO-ENVMON-MIB, `ciscoEnvMonSupplyStatus`. The exact objects have to
+  be read from the device, the MIB is not necessarily implemented.
+- **State:** OK for every supply, CRITICAL when a supply is not OK, or when
+  the redundancy is lost while the device still runs.
+- **Note:** a router with a single power supply can never report redundancy.
+  The check has to report the absence of the object as an unknown state
+  instead of a failure.
+
+## 4. Inlet temperature
+
+- **Detects:** the router overheats in the cabinet. A fan failure or a blocked
+  airflow shows up here long before the device stops.
+- **Implementation:** CISCO-ENVMON-MIB, the temperature table with the inlet
+  sensor. The leaf object and the index of the inlet sensor have to be read
+  from the device.
+- **State:** OK, WARNING and CRITICAL with the thresholds of the vendor.
+  The thresholds must not be invented, the operating range of the platform is
+  the reference.
+- **Note:** the device exposes several sensors, the inlet one is the relevant
+  one for the ambient temperature of the cabinet.
+
+# Checks for the Cisco switches, sw3.school and sw3.academy
+
+The switches already receive CPU load and memory usage checks, because their
+vendor is `cisco`. They receive no interface checks, because the inventory
+defines no interfaces for them yet. The prerequisite is therefore to add the
+uplink interfaces to the inventory, the existing interface checks render
+themselves.
+
+## 1. PoE budget and per port consumption
+
+- **Detects:** the power budget of the switch is exhausted or a port draws an
+  unexpected amount of power. A switch that runs out of PoE drops connected
+  devices one by one, with every device on it green.
+- **Implementation:** CISCO-POE-MIB, the power Ethernet groups. The objects
+  and the per port detail depend on the model and have to be read from the
+  device.
+- **State:** CRITICAL when the budget is exhausted, WARNING at a configured
+  share of the budget.
+- **Open:** are the two Catalyst 2960 PoE models at all? The platform comes
+  with and without PoE, a switch without PoE has no such objects.
+
+## 2. Spanning tree topology change rate
+
+- **Detects:** an unstable switching fabric, a loop or a flapping port. The
+  switch stays reachable, the topology changes do not.
+- **Implementation:** BRIDGE-MIB, `dot1dStpTopChanges` as a delta over the
+  check interval, per VLAN.
+- **State:** WARNING above a configured rate over an interval, CRITICAL on a
+  sustained rate.
+- **Open:** the rate has to be calibrated with a baseline first, the same
+  way the interface error checks are calibrated.
+
+## 3. Hardware health, temperature, fans and power supplies
+
+- **Detects:** an overheating switch, a failed fan or a failing power supply
+  in the cabinet.
+- **Implementation:** CISCO-ENVMON-MIB, `ciscoEnvMon*` objects. `check_nwc_health`
+  has a hardware health mode for Cisco devices, the mode and the supported
+  objects have to be confirmed per platform.
+- **State:** OK, WARNING and CRITICAL with the thresholds of the vendor.
+
+## 4. Port security violations
+
+- **Detects:** a rogue or an unexpected device on an access port. In a school
+  environment this is the most common way a student side incident starts.
+- **Implementation:** CISCO-PORT-SECURITY-MIB, the violation counters. The
+  MIB and the objects depend on the IOS release and have to be read from the
+  device.
+- **State:** WARNING on a violation, the check has to distinguish between a
+  violation on an expected port and one on a port that is configured for
+  auto recovery.
+- **Open:** port security has to be configured on the switch, without it
+  there are no objects to read.
+
+## 5. Availability of the uplink to the router
+
+- **Detects:** the switch is reachable, but its uplink to the router is down
+  or flapping.
+- **Implementation:** the existing interface checks, once the uplink
+  interfaces are defined in the inventory. No new check needed, only an
+  inventory entry.
+- **State:** CRITICAL on a down uplink, the error and discard checks report
+  the quality of the link.
+
+# Checks for the MikroTik router, gw1.academy
+
+The router is a MikroTik, so it receives no CPU and memory checks today. The
+reason is the rule that the RouterOS MIB objects have to be confirmed first.
+Closing that gap is the first task of this class.
+
+## 1. CPU load
+
+- **Detects:** an overloaded router. The routing, the firewall and the
+  connection tracking of the whole site share one CPU.
+- **Implementation:** MIKROTIK-MIB, the processor load object. The root of
+  the MIB is `1.3.6.1.4.1.14988`, the leaf for the CPU load has to be read
+  from the device.
+- **State:** the same thresholds as the Cisco devices, warning 80, critical
+  95, sustained.
+- **Note:** after the object is confirmed, the vendor branch of the device
+  template stops being Cisco only and the check renders for MikroTik too.
+
+## 2. Memory usage
+
+- **Detects:** memory pressure on the router, a classic cause for a crash of
+  RouterOS under load.
+- **Implementation:** MIKROTIK-MIB, the memory objects. The used and the free
+  memory have to be read from the device.
+- **State:** the same thresholds as the Cisco devices.
+
+## 3. Board health, temperature and voltage
+
+- **Detects:** an overheating board or an out of range input voltage.
+- **Implementation:** MIKROTIK-MIB, the health objects. The temperature and
+  the voltage depend on the board model, the objects have to be read from the
+  device.
+- **State:** the thresholds of the vendor for the board model.
+
+## 4. DHCP pool usage
+
+- **Detects:** the DHCP pool of the site is exhausted and new devices cannot
+  get an address, while everything else looks healthy.
+- **Implementation:** MIKROTIK-MIB, the DHCP lease objects. RouterOS 7 does
+  not expose every DHCP detail over SNMP, the coverage has to be confirmed
+  on the device. Without a MIB object the fallback is a count of the leases
+  through the RouterOS API, which needs a different kind of plugin.
+- **State:** WARNING above a configured share of the pool size.
+
+## 5. Availability of the uplink to rtr1.academy
+
+- **Detects:** the router is reachable, but its link to the Cisco router is
+  down or flapping.
+- **Implementation:** the existing interface checks, once the interface is
+  defined in the inventory. No new check needed, only an inventory entry.
+
+# Checks for the WiFi devices
+
+The class covers the two controllers, wifi.academy and wifi.school, and the
+seven access points, the `cap.*` hosts. All of them are MikroTik devices, the
+MIKROTIK-MIB applies to all of them and its objects have to be confirmed per
+model. The CAPs run RouterOS as CAPsMAN clients, the SNMP coverage of the
+wireless state is partial and has to be verified first.
+
+## 1. Associated clients of an access point
+
+- **Detects:** an access point that serves nobody while the site expects
+  clients on it, and the capacity trend of the wireless network.
+- **Implementation:** MIKROTIK-MIB, the wireless client objects. The exact
+  objects depend on the firmware and have to be read from the device, the
+  SNMP coverage of the wireless state in RouterOS 7 is partial.
+- **State:** WARNING when the client count is zero on an access point that
+  should serve clients, or when it exceeds the planned capacity of the AP.
+- **Note:** the zero client check has to know which access points are
+  expected to serve clients, the inventory is the place for that.
+
+## 2. Radio operational state
+
+- **Detects:** a disabled or a stuck radio. The host is up and pingable, the
+  radio serves nothing.
+- **Implementation:** MIKROTIK-MIB, the wireless interface objects, the radio
+  state, the frequency and the channel. The objects have to be read from the
+  device.
+- **State:** CRITICAL when the radio of a configured SSID is not enabled, or
+  when the frequency and the channel deviate from the inventory.
+
+## 3. Registration of an access point at the controller
+
+- **Detects:** a CAP that lost its controller and serves nothing. The host
+  itself is up, the wireless service is gone.
+- **Implementation:** the state of the CAPsMAN registration on the CAP. The
+  SNMP coverage of CAPsMAN is partial, the objects have to be verified. The
+  fallback is a reachability check of the controller from the CAP.
+- **State:** CRITICAL when the CAP is not registered at its controller.
+
+## 4. Registered access points on the controllers
+
+- **Detects:** a capacity loss of the wireless network. The controller is
+  green, but it lost some of its access points.
+- **Implementation:** MIKROTIK-MIB or the CAPsMAN state on wifi.academy and
+  wifi.school, the number of registered CAPs. The SNMP coverage has to be
+  verified, otherwise the count goes through the RouterOS API.
+- **State:** CRITICAL when the count drops below the number of CAPs that the
+  inventory assigns to the controller.
+
+## 5. Board health and unexpected restart
+
+- **Detects:** an overheating access point and a device that rebooted by
+  itself. A restarted CAP is a coverage hole that nobody notices while it is
+  up again.
+- **Implementation:** MIKROTIK-MIB, the health objects, and `sysUpTime`
+  (`1.3.6.1.2.1.1.3`), the same restart check as for the Cisco router.
+- **State:** the thresholds of the vendor for the board model, and CRITICAL
+  for a restart inside the last ten minutes.
+
+# Order of implementation
+
+| Check | Device class | Effort | Value | Depends on |
+| --- | --- | --- | --- | --- |
+| Unexpected restart | every device | low | high | nothing |
+| CPU load | MikroTik router | low | high | the MIKROTIK-MIB objects |
+| Memory usage | MikroTik router | low | high | the MIKROTIK-MIB objects |
+| Up-link interfaces in the inventory | switches and router | low | high | the interface names |
+| Board health | MikroTik devices | low | medium | the MIKROTIK-MIB objects |
+| Default route and next hop | edge router | medium | high | the routing protocol |
+| PoE budget | switches | medium | medium | PoE models confirmed |
+| Associated clients | WiFi devices | high | high | the wireless objects confirmed |
+| Radio state | WiFi devices | high | high | the wireless objects confirmed |
+| CAP registration | WiFi devices | high | high | CAPsMAN coverage confirmed |
+| Registered CAPs | controllers | high | high | CAPsMAN coverage confirmed |
+| Hardware health | Cisco devices | low | medium | the ENVMON objects |
+| STP topology changes | switches | low | medium | a calibrated baseline |
+| Port security | switches | medium | medium | port security configured |
+| DHCP pool usage | MikroTik router | high | medium | the DHCP objects or the API |
+| Power supply | edge router | medium | medium | the REDUNDANCY objects |
+
+The wireless checks are the most valuable and the most uncertain at the same
+time. The SNMP coverage of the wireless state of RouterOS 7 decides whether
+they are possible at all, that has to be established before any of them is
+planned further.
+
+# How the checks would be wired in
+
+- `bootstrap/nagios/commands.cfg`: the check commands. The plain SNMP checks,
+  the restart check, the route check and the interface checks are
+  `check_snmp` queries. The hardware health of the Cisco devices goes through
+  `check_nwc_health`, the MikroTik specific checks need either a MIKROTIK-MIB
+  aware plugin or plain `check_snmp` queries against the confirmed objects.
+- `bootstrap/templates/devices.cfg.j2`: the services, in a branch per vendor
+  and device class. Today the template renders the Cisco specific checks only
+  for `vendor == 'cisco'`, the MikroTik branch has to be added.
+- `bootstrap/inventory/devices.yml`: the thresholds next to the existing CPU
+  and memory thresholds, and the inventory entries that carry the expected
+  wireless state, which access points serve clients and which controller they
+  belong to. The inventory stays the source of truth.
+- The cameras stay ping only, no SNMP, RTSP or ONVIF checks for them unless
+  the addresses exist and the owner asks for them.
+
+# Open items for the routing session check
+
+The state of the BGP or OSPF session with the ISP is the most valuable check
+for the edge router and it is not part of this document, because it needs a
+check of its own. `bgpPeerState` (`1.3.6.1.2.1.15.3.1.2`) and `ospfNbrState`
+(`1.3.6.1.2.1.14.10.1.6`) carry the state, everything else depends on which
+protocol the session uses. That has to be established first.
+
+The same applies to the routing session between rtr1.academy and gw1.academy,
+if the site uses a routing protocol there.
