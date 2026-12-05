@@ -106,14 +106,40 @@
         group: "{{ omd_site }}"
         mode: "0750"
 
+    - name: Read the defined host groups
+      ansible.builtin.set_fact:
+        defined_hostgroups: >-
+          {{ lookup('ansible.builtin.file', playbook_dir + '/nagios/hostgroups.cfg')
+             | regex_findall('hostgroup_name\s+(\S+)') | flatten | map('trim') | list }}
+
     - name: Validate that enabled devices have addresses
       ansible.builtin.assert:
         that:
           - item.address is string
           - item.address | length > 0
           - item.kind in ['network', 'camera']
-        fail_msg: "Enabled device {{ item.id }} needs a valid address and kind."
+          - item.hostgroups is defined
+          - item.hostgroups | length > 0
+        fail_msg: "Enabled device {{ item.id }} needs a valid address, kind and host group."
       loop: "{{ monitoring_inventory.devices | selectattr('enabled', 'equalto', true) | list }}"
+
+    - name: Validate that every host group of every device is defined
+      ansible.builtin.assert:
+        that:
+          - item.hostgroups is defined
+          - item.hostgroups | difference(defined_hostgroups) | length == 0
+        fail_msg: >-
+          Device {{ item.id }} references undefined host groups:
+          {{ item.hostgroups | default([]) | difference(defined_hostgroups) | join(', ') }}.
+          Add them to bootstrap/nagios/hostgroups.cfg.
+      loop: "{{ monitoring_inventory.devices }}"
+
+    - name: Validate that no host name is used twice
+      ansible.builtin.assert:
+        that:
+          - monitoring_inventory.devices | map(attribute='id') | list | length ==
+            monitoring_inventory.devices | map(attribute='id') | list | unique | list | length
+        fail_msg: "The inventory contains a duplicate host name."
 
     - name: Install host groups
       ansible.builtin.copy:

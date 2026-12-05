@@ -7,3 +7,4 @@
 # Runtime data
 /data/
 *.log
+__pycache__/
