@@ -33,7 +33,13 @@ pipeline {
   stages {
     stage('Checkout') {
       steps {
-        checkout scm
+        script {
+          // skipDefaultCheckout() means Jenkins does not export the Git
+          // variables to env, so keep the branch from the checkout result for
+          // the Telegram notification.
+          def scmVars = checkout scm
+          env.GIT_BRANCH = scmVars?.GIT_BRANCH ?: ''
+        }
       }
     }
 
@@ -206,7 +212,20 @@ pipeline {
         try {
           def result = currentBuild.result ?: 'SUCCESS'
           def icon = result == 'SUCCESS' ? '✅' : (result == 'ABORTED' ? '⚠️' : '❌')
-          def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: 'unknown'
+          // Branch: multibranch name, then the checkout result, then Git itself
+          def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: ''
+          if (!branch) {
+            try {
+              branch = sh(script: "git name-rev --name-only --refs='refs/remotes/*' HEAD 2>/dev/null || true", returnStdout: true).trim()
+            } catch (branchError) {
+              echo "Could not read the branch name: ${branchError}"
+            }
+          }
+          // Strip refs/heads/, refs/remotes/<remote>/, origin/ and ~N / ^N suffixes
+          branch = (branch ?: '').replaceFirst(/^(refs\/)?(heads\/|remotes\/[^\/]+\/|origin\/)/, '').replaceAll(/[~^].*$/, '')
+          if (!branch || branch == 'undefined') {
+            branch = 'unknown'
+          }
           def commit = 'unknown'
           try {
             commit = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() ?: 'unknown'
