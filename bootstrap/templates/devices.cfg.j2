@@ -23,11 +23,12 @@ define host {
 {% endif %}
 }
 {% if device.enabled | bool and device.kind == 'network' %}
+{% set uptime = monitoring_inventory.thresholds.uptime %}
 define service {
     use generic-service
     host_name {{ device.id }}
     service_description SNMP agent and uptime
-    check_command check_snmp_sysuptime_cmr621
+    check_command check_snmp_sysuptime_cmr621!{{ (uptime.critical_seconds | int) * 100 }}
     contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
     max_check_attempts 3
     check_interval 5

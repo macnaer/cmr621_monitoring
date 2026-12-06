@@ -1,10 +1,13 @@
 # Planned checks per device class
 
-Additional checks, on top of the checks that are already deployed: host alive,
-SNMP agent and uptime, and for the enabled Cisco devices CPU load, memory usage and,
-for the interfaces in scope, status, utilization, errors and discards.
+Additional checks, on top of the checks that are already implemented: host
+alive, SNMP agent and uptime, and for the enabled Cisco devices CPU load,
+memory usage and, for the interfaces in scope, status, utilization, errors and
+discards.
 
-Status of the document: planning. None of the checks below is implemented yet.
+Status of the document: planning. Most of the checks below are not implemented
+yet. The implemented checks carry a Status line and are documented in
+[checks.md](checks.md).
 
 ## Preconditions on the devices
 
@@ -50,14 +53,28 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988     # MIKROTIK-MIB
 
 ## 2. Unexpected restart of the device
 
-- **Detects:** the router rebooted by itself, a crash, a watchdog reset or a
-  power event, and runs normally again now. Nothing else in the current set
-  reports this.
-- **Implementation:** `sysUpTime` (`1.3.6.1.2.1.1.3`). The existing uptime
-  check reports the value as performance data only.
-- **State:** CRITICAL when the uptime is below a threshold, for example 600
-  seconds, so that a restart inside the last ten minutes is reported.
-- **Note:** applies to every device of the inventory, not only to the router.
+- **Detects:** a device that re-initialized within the last ten minutes and
+  runs normally again now. The check cannot establish whether the cause was a
+  reboot, a crash, a watchdog reset, a power event or a restart of the SNMP
+  agent.
+- **Implementation:** `sysUpTime` (`1.3.6.1.2.1.1.3.0`) through the existing
+  `check_snmp_sysuptime_cmr621` command of the `SNMP agent and uptime`
+  service. The critical threshold is `thresholds.uptime.critical_seconds` in
+  the inventory, 600 seconds, which the template converts to 60000 TimeTicks.
+  `check_snmp` reports the value in TimeTicks, in the plugin output and in the
+  performance data.
+- **State:** OK when `sysUpTime` is at least 600 seconds (60000 TimeTicks),
+  CRITICAL below that, UNKNOWN when SNMP fails or returns no numeric value.
+  While SNMP is reachable, a restart inside the last ten minutes is reported.
+- **Note:** applies to every enabled network device; all 13 devices have an
+  SNMP profile today. The cameras are outside the SNMP scope by policy; they
+  are disabled and have no address today, so they receive no checks, and once
+  enabled and addressed they will receive the ICMP host check only.
+- **Status:** implemented. The `SNMP agent and uptime` service is present in the
+  current production deployment; the 600-second threshold becomes active only
+  after this revision is merged to `main` and the next deployment includes it.
+  The counter wrap, the SNMP agent restart and the detection window are
+  documented in [checks.md](checks.md).
 
 ## 3. Power supply and loss of redundancy
 
@@ -267,19 +284,24 @@ wireless state is partial and has to be verified first.
 
 ## 5. Board health and unexpected restart
 
-- **Detects:** an overheating access point and a device that rebooted by
-  itself. A restarted CAP is a coverage hole that nobody notices while it is
-  up again.
-- **Implementation:** MIKROTIK-MIB, the health objects, and `sysUpTime`
-  (`1.3.6.1.2.1.1.3`), the same restart check as for the Cisco router.
-- **State:** the thresholds of the vendor for the board model, and CRITICAL
-  for a restart inside the last ten minutes.
+- **Detects:** an overheating access point and a device that re-initialized.
+  A restarted CAP is a coverage hole that nobody notices while it is up again.
+- **Implementation:** MIKROTIK-MIB for the board health objects, which are not
+  implemented yet. The restart part uses the existing `SNMP agent and uptime`
+  service, which queries `sysUpTime` (`1.3.6.1.2.1.1.3.0`) on every enabled
+  WiFi device; the critical threshold becomes active only with the deployment
+  of this revision.
+- **State:** the thresholds of the vendor for the board model; the restart
+  state is the one of the uptime check, see [checks.md](checks.md).
+- **Status:** unexpected restart implemented; board health not implemented.
+  The restart threshold becomes active when a deployment includes this
+  revision.
 
 # Order of implementation
 
 | Check | Device class | Effort | Value | Depends on |
 | --- | --- | --- | --- | --- |
-| Unexpected restart | every device | low | high | nothing |
+| Unexpected restart (implemented) | every enabled network device | low | high | nothing |
 | CPU load | MikroTik router | low | high | the MIKROTIK-MIB objects |
 | Memory usage | MikroTik router | low | high | the MIKROTIK-MIB objects |
 | Up-link interfaces in the inventory | switches and router | low | high | deployed for the switches |
@@ -315,8 +337,10 @@ planned further.
   and memory thresholds, and the inventory entries that carry the expected
   wireless state, which access points serve clients and which controller they
   belong to. The inventory stays the source of truth.
-- The cameras stay ping only, no SNMP, RTSP or ONVIF checks for them unless
-  the addresses exist and the owner asks for them.
+- The cameras are outside the SNMP scope: they are disabled and have no
+  address today, so they receive no checks. Once they are enabled and
+  addressed, they will receive the ICMP host check only, with no SNMP, RTSP or
+  ONVIF checks unless the owner asks for them.
 
 # Open items for the routing session check
 

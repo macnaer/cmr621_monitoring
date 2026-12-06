@@ -22,6 +22,14 @@ admin_contact: omdadmin
 # and are not part of this inventory.
 
 thresholds:
+  uptime:
+    # A sysUpTime below this value normally means the SNMP management
+    # subsystem was re-initialized within the window. The 32-bit TimeTicks
+    # counter can also wrap to a small value after about 497 days. The
+    # stateless threshold then reports a false CRITICAL until the counter
+    # passes 60000 ticks again, about ten minutes of uptime. Seconds; the
+    # template converts it to TimeTicks (1/100 s).
+    critical_seconds: 600
   cpu:
     warning_percent: 80
     critical_percent: 95
