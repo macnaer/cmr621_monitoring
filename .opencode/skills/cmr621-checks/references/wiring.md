@@ -23,9 +23,11 @@ by a hardcoded ifIndex. The rate based modes keep their state in
 
 ## 2. The service, `bootstrap/templates/devices.cfg.j2`
 
-The service is rendered inside the vendor and device class branch. Today the
-Cisco specific branch is `vendor == 'cisco'`, a MikroTik branch has to be
-added for the MikroTik checks. Every host and every service carries
+The service is rendered inside the vendor and device class branch. The Cisco
+specific branch is `vendor == 'cisco'`. The MikroTik CPU and memory services
+are rendered for `vendor == 'mikrotik'` only when the device carries
+`resource_checks: true`, so a device is enabled for them deliberately. Every
+host and every service carries
 `contacts {{ monitoring_inventory.admin_contact }}`, the contact has to be
 assigned or the groups stay hidden in the web interface.
 
@@ -56,13 +58,19 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.13    # CISCO-ENVMON-MIB
 snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.109   # CISCO-PROCESS-MIB
 ```
 
-For the MikroTik devices, the root of the MIKROTIK-MIB:
+For the MikroTik devices, the root of the MIKROTIK-MIB and the standard
+HOST-RESOURCES-MIB:
 
 ```sh
-snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988
+snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988      # MIKROTIK-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.25.3.3.1.2 # hrProcessorLoad
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.25.2.3.1   # hrStorageTable, the RAM row
 ```
 
-The exact leaf objects are read from the device, they are not guessed. The
+RouterOS does not publish the CPU load and the memory usage in MIKROTIK-MIB.
+The CPU and memory checks of gw1.academy use HOST-RESOURCES-MIB through
+`check_nwc_health --servertype=generic_hostresources`. The exact leaf objects
+of the other checks are read from the device, they are not guessed. The
 planned checks and their open prerequisites are in
 `../../../docs/planned-checks.md`.
 

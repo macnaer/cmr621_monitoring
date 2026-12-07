@@ -13,6 +13,10 @@ admin_contact: omdadmin
 #   id           host name in Naemon, the dns_name of the IPAM record
 #   address      the address that Naemon polls
 #   enabled      false until the address is approved for monitoring
+#   resource_checks
+#                render the CPU load and memory usage services of a MikroTik
+#                device, default false until the HOST-RESOURCES-MIB objects are
+#                confirmed on the device
 #   ipam_address the address that the IPAM reports, kept for comparison
 #   ipam_tags    the IPAM tags the device carries, the audit trail of the
 #                hostgroup classification
@@ -115,6 +119,10 @@ devices:
     vendor: mikrotik
     address: 10.5.5.1
     enabled: true
+    # RouterOS exposes the CPU load and the memory usage through
+    # HOST-RESOURCES-MIB. The objects still have to be confirmed on the device
+    # before the first deployment of these services.
+    resource_checks: true
     snmp_profile: network_ro
     ipam_address: 10.5.5.1
     ipam_tags: [ios, mikrotik, router, routeros-7]
