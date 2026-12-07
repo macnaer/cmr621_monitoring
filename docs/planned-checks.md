@@ -64,17 +64,19 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988     # MIKROTIK-MIB
   `check_snmp` reports the value in TimeTicks, in the plugin output and in the
   performance data.
 - **State:** OK when `sysUpTime` is at least 600 seconds (60000 TimeTicks),
-  CRITICAL below that, UNKNOWN when SNMP fails or returns no numeric value.
+  CRITICAL below that, UNKNOWN when the SNMP query fails or returns no numeric
+  value before the plugin's internal watchdog fires. A plugin watchdog timeout
+  is also CRITICAL and carries no uptime value, see [checks.md](checks.md).
   While SNMP is reachable, a restart inside the last ten minutes is reported.
 - **Note:** applies to every enabled network device; all 13 devices have an
   SNMP profile today. The cameras are outside the SNMP scope by policy; they
   are disabled and have no address today, so they receive no checks, and once
   enabled and addressed they will receive the ICMP host check only.
-- **Status:** implemented. The `SNMP agent and uptime` service is present in the
-  current production deployment; the 600-second threshold becomes active only
-  after this revision is merged to `main` and the next deployment includes it.
-  The counter wrap, the SNMP agent restart and the detection window are
-  documented in [checks.md](checks.md).
+- **Status:** implemented and deployed. The `SNMP agent and uptime` service and
+  the 600-second threshold are present in the current production deployment.
+  The service state reports the SNMP response and uptime of each device; it is
+  not an overall health check of that device. The counter wrap, the SNMP agent
+  restart and the detection window are documented in [checks.md](checks.md).
 
 ## 3. Power supply and loss of redundancy
 

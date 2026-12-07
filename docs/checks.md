@@ -36,9 +36,20 @@ computes it from `thresholds.uptime.critical_seconds`:
 
     check_command check_snmp_sysuptime_cmr621!60000
 
-The state is OK at 60000 ticks or more, CRITICAL below 60000 ticks, and
-UNKNOWN when the SNMP request fails, times out, or the response contains no
-numeric value. No warning state is used.
+The state is OK at 60000 ticks or more and CRITICAL below 60000 ticks. No
+warning state is used. `check_snmp` returns UNKNOWN when `snmpget` fails or
+returns no numeric value before the plugin watchdog expires, for example
+`External command error: Timeout: No Response from ...`.
+
+In `check_snmp` 2.4.0 the plugin runs `snmpget` under an internal watchdog of
+`timeout_interval * retries + 5` seconds, 30 seconds with the configured
+`-t 5` and the default five retries. If the watchdog expires first, the plugin
+kills `snmpget` and exits CRITICAL with `CRITICAL - Plugin timed out while
+executing system call`, without performance data. This is a plugin timeout,
+not a detected restart. If the plugin itself exceeds the service check timeout
+of the core, Naemon reports its own timeout message and applies
+`service_check_timeout_state`, CRITICAL by default; this result also carries
+no uptime value.
 
 The plugin output and the performance data carry the raw TimeTicks, for
 example:
@@ -51,9 +62,10 @@ profile today. The cameras are outside the SNMP scope: they are disabled and
 have no address today, so they are not rendered and receive no checks. Once
 they are enabled and addressed, they will receive the ICMP host check only.
 
-**Status:** implemented. The `SNMP agent and uptime` service is present in the
-current production deployment; the 600-second threshold becomes active only
-after this revision is merged to `main` and the next deployment includes it.
+**Status:** implemented and deployed. The `SNMP agent and uptime` service and
+the 600-second threshold are present in the current production deployment.
+The service state reports the SNMP response and uptime of each device; it is
+not an overall health check of that device.
 
 The check has these limits:
 
@@ -72,10 +84,10 @@ The check has these limits:
   while SNMP is unavailable. A check interval of ten minutes or more can miss
   a restart even when SNMP is reachable.
 - If SNMP is unavailable during the checks in the first ten minutes after a
-  restart, those checks return UNKNOWN and the restart can be missed. The next
-  successful check may already see an uptime of 600 seconds or more, so an
-  outage shorter than ten minutes can be enough, depending on when the
-  scheduled checks fall.
+  restart, those checks return UNKNOWN or a plugin timeout CRITICAL, and the
+  restart can be missed. The next successful check may already see an uptime
+  of 600 seconds or more, so an outage shorter than ten minutes can be enough,
+  depending on when the scheduled checks fall.
 - `check_snmp` requires a numeric value but does not validate the TimeTicks
   type or the 0 to 2^32-1 range. A numeric but out-of-range response would be
   evaluated as a number. SNMP encodes `sysUpTime` as an unsigned 32-bit
