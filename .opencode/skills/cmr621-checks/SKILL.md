@@ -7,8 +7,9 @@ description: Add or modify monitoring checks for the CMR621 devices. Use when a 
 
 1. Confirm the SNMP objects on the device before fixing any threshold. Do
    not invent OIDs, read them from the device; the walk commands per vendor
-   are in `references/wiring.md`. The MikroTik devices and the wireless
-   state of RouterOS 7 are explicitly not confirmed yet.
+   are in `references/wiring.md`. The HOST-RESOURCES-MIB objects of
+   gw1.academy, the other MikroTik devices and the wireless state of RouterOS
+   7 are explicitly not confirmed yet.
 2. Wire the check through the three files, in this order:
    `bootstrap/nagios/commands.cfg` for the command,
    `bootstrap/templates/devices.cfg.j2` for the service,

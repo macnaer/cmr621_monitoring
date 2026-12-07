@@ -45,7 +45,7 @@ The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at 
 - Interface utilization thresholds: warning 80%, critical 90% of link speed.
 - Interface errors and discards use the plugin's rate-based checks and default thresholds initially; calibrate after collecting a baseline.
 - Monitor temperature and other hardware sensors only when the device exposes the relevant OIDs. Use vendor thresholds.
-- MikroTik CPU, memory, and sensor monitoring requires verifying available RouterOS/MIB OIDs first.
+- MikroTik CPU and memory monitoring of gw1.academy uses HOST-RESOURCES-MIB. The other MikroTik devices and the RouterOS sensor checks require verifying the available OIDs first.
 
 ## Secrets and network security
 

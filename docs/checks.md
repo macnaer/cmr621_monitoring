@@ -17,8 +17,8 @@ of the device.
 | --- | --- | --- | --- |
 | Host alive | `check-host-alive` | every enabled device | 3 attempts |
 | SNMP agent and uptime | `check_snmp_sysuptime_cmr621` | enabled network devices | critical below 600 s (60000 TimeTicks), 3 attempts |
-| CPU load | `check_nwc_cpu_cmr621` | enabled Cisco devices | warning 80%, critical 95% |
-| Memory usage | `check_nwc_memory_cmr621` | enabled Cisco devices | warning 80%, critical 90% |
+| CPU load | `check_nwc_cpu_cmr621`, `check_mikrotik_cpu_cmr621` | enabled Cisco devices and `gw1.academy` | warning 80%, critical 95% |
+| Memory usage | `check_nwc_memory_cmr621`, `check_mikrotik_memory_cmr621` | enabled Cisco devices and `gw1.academy` | warning 80%, critical 90% |
 | Hardware health | `check_nwc_hardware_health_cmr621` | enabled Cisco switches | the thresholds of the vendor, read by the plugin |
 | STP topology changes | `check_stp_changes_cmr621` | enabled Cisco switches | per VLAN: warning above 6 changes in 60 min, critical when new changes keep arriving in 3 checks in a row |
 | Interface status | `check_nwc_interface_status_cmr621` | the interfaces of the inventory | expected up |
@@ -94,9 +94,10 @@ The check has these limits:
   TimeTicks, so this is not expected.
 
 Every network device with an address is enabled. The CPU and memory checks
-run on the Cisco devices only, the MikroTik devices receive the host alive
-and the SNMP agent and uptime checks until their MIB objects are confirmed.
-The cameras stay disabled, they have no address yet. The interfaces in scope
+run on the Cisco devices and on the MikroTik router `gw1.academy`. The other
+MikroTik devices receive the host alive and the SNMP agent and uptime checks
+until their resource objects are confirmed. The cameras stay disabled, they
+have no address yet. The interfaces in scope
 are resolved by name through the plugin, never by a hardcoded ifIndex:
 
 | Device | Interface | Role |
@@ -124,10 +125,43 @@ active ports has no STP instance and is only counted in the output. The threshol
 `bootstrap/inventory/devices.yml` are starting values, calibrate them from
 the per VLAN performance data.
 
-The CPU check uses five one-minute attempts, so that a brief spike does not
+The CPU checks use five one-minute attempts, so that a brief spike does not
 raise an alert. The errors and discards checks are rate based, they compare
 counters over the check interval; their thresholds stay at the plugin
 defaults until a baseline has been observed.
+
+## CPU load and memory usage
+
+The Cisco devices use `check_nwc_health` with its automatic vendor detection.
+The MikroTik router `gw1.academy` uses the same plugin with
+`--servertype=generic_hostresources`, because RouterOS does not expose the CPU
+load and the memory usage through MIKROTIK-MIB (`1.3.6.1.4.1.14988`). It
+publishes them through the standard HOST-RESOURCES-MIB:
+
+- CPU: `hrProcessorLoad` (`1.3.6.1.2.1.25.3.3.1.2`), one row per processor.
+- Memory: the `hrStorageTable` row whose `hrStorageType` is `hrStorageRam`;
+  the usage is `hrStorageUsed / hrStorageSize` of that row.
+
+The plugin selects the processor rows and the RAM row itself, the
+configuration contains no index or OID. The CPU service has five one-minute
+attempts, the memory service has three attempts five minutes apart. Both use
+the thresholds of the inventory: CPU warning 80% and critical 95%, memory
+warning 80% and critical 90%.
+
+The checks are implemented in Git but not deployed yet. The HOST-RESOURCES-MIB
+objects have not been confirmed on `gw1.academy` yet, because the device is
+not reachable from the workstation that prepared the change. Confirm them
+from the monitoring VM before the deployment:
+
+```sh
+snmpwalk -v2c -c <community> 10.5.5.1 1.3.6.1.2.1.25.3.3.1.2
+snmpwalk -v2c -c <community> 10.5.5.1 1.3.6.1.2.1.25.2.3.1
+```
+
+The services are rendered only for a MikroTik device with
+`resource_checks: true` in the inventory. Today only `gw1.academy` carries the
+flag; the WiFi controllers and the access points keep the host and uptime
+checks only.
 
 ## The commands
 
@@ -153,13 +187,14 @@ the Telegram notifications are implemented, the no-op commands are replaced.
 
 ## What is intentionally absent
 
-- MikroTik devices receive no CPU and memory checks, because the RouterOS
-  MIB objects have to be confirmed on the devices first.
+- The MikroTik WiFi controllers and access points receive no CPU and memory
+  checks, because their HOST-RESOURCES-MIB objects are not confirmed yet and
+  the inventory does not set `resource_checks` for them.
 - PoE checks are absent, the switches expose no POWER-ETHERNET-MIB objects.
 - Port security checks are absent, port security is not confirmed on the
   switches.
-- Hardware, temperature and power supply checks are absent on the router and
-  the MikroTik devices, they are planned in
+- Hardware, temperature and power supply checks are absent on `rtr1.academy`
+  and the MikroTik devices, they are planned in
   [planned-checks.md](planned-checks.md). The Cisco switches receive the
   hardware health check.
 - Cameras are outside the SNMP scope; once they are enabled and addressed,

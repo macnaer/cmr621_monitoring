@@ -1,9 +1,9 @@
 # Planned checks per device class
 
 Additional checks, on top of the checks that are already implemented: host
-alive, SNMP agent and uptime, and for the enabled Cisco devices CPU load,
-memory usage and, for the interfaces in scope, status, utilization, errors and
-discards.
+alive, SNMP agent and uptime, for the enabled Cisco devices and the MikroTik
+router gw1.academy CPU load and memory usage, and, for the interfaces in
+scope, status, utilization, errors and discards.
 
 Status of the document: planning. Most of the checks below are not implemented
 yet. The implemented checks carry a Status line and are documented in
@@ -33,6 +33,14 @@ firmware and on the configuration of the device:
 ```sh
 snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.2.2.1    # IF-MIB
 snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988     # MIKROTIK-MIB
+```
+
+CPU load and memory usage are not part of MIKROTIK-MIB. RouterOS publishes
+them through the standard HOST-RESOURCES-MIB:
+
+```sh
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.25.3.3.1.2  # hrProcessorLoad
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.25.2.3.1     # hrStorageTable, the RAM row
 ```
 
 # Checks for rtr1.academy, the Cisco ISR4431 edge router
@@ -186,29 +194,39 @@ themselves.
 
 # Checks for the MikroTik router, gw1.academy
 
-The router is a MikroTik, so it receives no CPU and memory checks today. The
-reason is the rule that the RouterOS MIB objects have to be confirmed first.
-Closing that gap is the first task of this class.
+The router receives the CPU load and memory usage services through the
+standard HOST-RESOURCES-MIB, because RouterOS does not publish these metrics
+in MIKROTIK-MIB. The services are rendered only for a MikroTik device with
+`resource_checks: true` in the inventory; today only gw1.academy carries the
+flag. The objects still have to be confirmed on the device before the first
+deployment.
 
 ## 1. CPU load
 
 - **Detects:** an overloaded router. The routing, the firewall and the
   connection tracking of the whole site share one CPU.
-- **Implementation:** MIKROTIK-MIB, the processor load object. The root of
-  the MIB is `1.3.6.1.4.1.14988`, the leaf for the CPU load has to be read
-  from the device.
+- **Implementation:** HOST-RESOURCES-MIB, `hrProcessorLoad`
+  (`1.3.6.1.2.1.25.3.3.1.2`), one row per processor, through
+  `check_nwc_health --servertype=generic_hostresources --mode=cpu-load`.
+  MIKROTIK-MIB (`1.3.6.1.4.1.14988`) has no CPU load object.
 - **State:** the same thresholds as the Cisco devices, warning 80, critical
-  95, sustained.
-- **Note:** after the object is confirmed, the vendor branch of the device
-  template stops being Cisco only and the check renders for MikroTik too.
+  95, sustained by five one-minute attempts.
+- **Status:** implemented in Git as the `CPU load` service of `gw1.academy`,
+  pending deployment and live confirmation of the objects.
 
 ## 2. Memory usage
 
 - **Detects:** memory pressure on the router, a classic cause for a crash of
   RouterOS under load.
-- **Implementation:** MIKROTIK-MIB, the memory objects. The used and the free
-  memory have to be read from the device.
-- **State:** the same thresholds as the Cisco devices.
+- **Implementation:** HOST-RESOURCES-MIB, the `hrStorageTable` row whose
+  `hrStorageType` is `hrStorageRam`; the usage is `hrStorageUsed` over
+  `hrStorageSize` of that row, through
+  `check_nwc_health --servertype=generic_hostresources --mode=memory-usage`.
+  MIKROTIK-MIB has no memory object.
+- **State:** the same thresholds as the Cisco devices, warning 80, critical
+  90, three attempts five minutes apart.
+- **Status:** implemented in Git as the `Memory usage` service of
+  `gw1.academy`, pending deployment and live confirmation of the objects.
 
 ## 3. Board health, temperature and voltage
 
@@ -304,8 +322,8 @@ wireless state is partial and has to be verified first.
 | Check | Device class | Effort | Value | Depends on |
 | --- | --- | --- | --- | --- |
 | Unexpected restart (implemented) | every enabled network device | low | high | nothing |
-| CPU load | MikroTik router | low | high | the MIKROTIK-MIB objects |
-| Memory usage | MikroTik router | low | high | the MIKROTIK-MIB objects |
+| CPU load (implemented) | MikroTik router | low | high | HOST-RESOURCES-MIB confirmed |
+| Memory usage (implemented) | MikroTik router | low | high | HOST-RESOURCES-MIB confirmed |
 | Up-link interfaces in the inventory | switches and router | low | high | deployed for the switches |
 | Board health | MikroTik devices | low | medium | the MIKROTIK-MIB objects |
 | Default route and next hop | edge router | medium | high | the routing protocol |
@@ -330,11 +348,15 @@ planned further.
 - `bootstrap/nagios/commands.cfg`: the check commands. The plain SNMP checks,
   the restart check, the route check and the interface checks are
   `check_snmp` queries. The hardware health of the Cisco devices goes through
-  `check_nwc_health`, the MikroTik specific checks need either a MIKROTIK-MIB
-  aware plugin or plain `check_snmp` queries against the confirmed objects.
+  `check_nwc_health`. The CPU and memory checks of `gw1.academy` use
+  `check_nwc_health` with `--servertype=generic_hostresources` and the
+  HOST-RESOURCES-MIB. The remaining MikroTik checks need either a
+  MIKROTIK-MIB aware plugin or plain `check_snmp` queries against the
+  confirmed objects.
 - `bootstrap/templates/devices.cfg.j2`: the services, in a branch per vendor
-  and device class. Today the template renders the Cisco specific checks only
-  for `vendor == 'cisco'`, the MikroTik branch has to be added.
+  and device class. The template renders the Cisco specific checks for
+  `vendor == 'cisco'`, and the CPU and memory services for
+  `vendor == 'mikrotik'` when the device carries `resource_checks: true`.
 - `bootstrap/inventory/devices.yml`: the thresholds next to the existing CPU
   and memory thresholds, and the inventory entries that carry the expected
   wireless state, which access points serve clients and which controller they

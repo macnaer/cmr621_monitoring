@@ -84,6 +84,31 @@ define service {
 }
 {% endif %}
 {% endif %}
+{% if device.vendor == 'mikrotik' and device.resource_checks | default(false) | bool %}
+{% set cpu = monitoring_inventory.thresholds.cpu %}
+{% set memory = monitoring_inventory.thresholds.memory %}
+define service {
+    use generic-service
+    host_name {{ device.id }}
+    service_description CPU load
+    check_command check_mikrotik_cpu_cmr621!{{ cpu.warning_percent }}!{{ cpu.critical_percent }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
+    max_check_attempts 5
+    check_interval 1
+    retry_interval 1
+}
+
+define service {
+    use generic-service
+    host_name {{ device.id }}
+    service_description Memory usage
+    check_command check_mikrotik_memory_cmr621!{{ memory.warning_percent }}!{{ memory.critical_percent }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
+    max_check_attempts 3
+    check_interval 5
+    retry_interval 1
+}
+{% endif %}
 {% for interface in device.interfaces | default([]) %}
 {% if interface.expected_up | default(true) %}
 define service {
