@@ -208,3 +208,34 @@ The `Verify agent` stage checks that curl is available on the agent host,
 because the notification runs on the host and not inside the monitoring
 container. A missing curl only produces a warning there and never blocks the
 build.
+
+## Recovery after a failed or foreign deployment
+
+Only this pipeline deploys to the monitoring VM, and only from `main`. A job
+that recreates the `monitoring` container from another branch bypasses the
+validation and the rollback of this pipeline.
+
+When the configuration in the container is broken, the playbook stops the
+container before the core starts. Thruk on port 8443 then answers with
+`ERR_CONNECTION_REFUSED`: the VM is reachable, but nothing listens on the
+port.
+
+To restore the service, deploy `main` again:
+
+- run the pipeline with **Build Now**, or
+- merge any commit into `main`, the pipeline starts at the next SCM poll.
+
+The pipeline recreates the container from `main`, verifies the applied
+configuration and schedules all checks. When it fails, its console output
+shows the reason in the stage `Deploy and verify`.
+
+When Jenkins itself is unavailable, inspect the container on the VM:
+
+    cd /home/master/cmr621_monitoring
+    docker compose -p cmr621_monitoring ps -a
+    docker compose -p cmr621_monitoring logs --tail=100 monitoring
+    cat .deployed-revision
+
+A broken object definition shows up in the log as an error of the Naemon
+configuration check, for example an unexpected start of an object
+definition.
