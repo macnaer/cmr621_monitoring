@@ -1,4 +1,4 @@
-schema_version: 1
+chema_version: 1
 
 # The contact that Thruk uses for the Livestatus authorization and that owns
 # the monitored objects. It is defined in bootstrap/nagios/contacts.cfg. The
@@ -37,6 +37,10 @@ thresholds:
 
 devices:
   - id: rtr1.academy
+    inlet_temp:
+      oid_index: 1
+      warning: 40
+      critical: 50
     alias: rtr1.academy (Cisco ISR4431/K9)
     model: Cisco ISR4431/K9
     kind: network

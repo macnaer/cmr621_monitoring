@@ -85,6 +85,7 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.14988     # MIKROTIK-MIB
   the reference.
 - **Note:** the device exposes several sensors, the inlet one is the relevant
   one for the ambient temperature of the cabinet.
+- **Status:** implemented in Git (`check_cisco_inlet_temp_cmr621`), pending live sensor index and threshold verification on `rtr1.academy`.
 
 # Checks for the Cisco switches, sw3.school and sw3.academy
 
@@ -236,6 +237,7 @@ wireless state is partial and has to be verified first.
 - **Detects:** a CAP that lost its controller and serves nothing. The host
   itself is up, the wireless service is gone.
 - **Implementation:** the state of the CAPsMAN registration on the CAP. The
+- **Status:** implemented in Git (`check_cisco_inlet_temp_cmr621`), pending live sensor index and threshold verification on `rtr1.academy`.
   SNMP coverage of CAPsMAN is partial, the objects have to be verified. The
   fallback is a reachability check of the controller from the CAP.
 - **State:** CRITICAL when the CAP is not registered at its controller.
