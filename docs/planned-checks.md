@@ -297,9 +297,14 @@ wireless state is partial and has to be verified first.
   should serve clients, or when it exceeds the planned capacity of the AP.
 - **Note:** the zero client check has to know which access points are
   expected to serve clients, the inventory is the place for that.
-- **Status:** implemented in Git as the `Associated wireless clients` service
-  of the `cap.*` hosts, plugin `check_mikrotik_wifi_cmr621` in mode
-  `clients`, pending deployment and live confirmation of the objects.
+- **Status:** implemented and deployed, then disabled in the inventory. The
+  live survey of 2026-12-12 through the deployed service showed that the
+  current CAP firmware does not populate `mtxrWlRtabEntryCount`; the check
+  ends in UNKNOWN `not populated by this firmware` and would repeat the
+  alert every hour. The template renders the service only with
+  `clients_checks: true`, which no CAP carries today; re-arm it after a
+  firmware upgrade or a confirmed alternative object, with `min_clients`
+  set from the survey.
 
 ## 2. Radio operational state
 
@@ -329,9 +334,12 @@ wireless state is partial and has to be verified first.
   verified, otherwise the count goes through the RouterOS API.
 - **State:** CRITICAL when the count drops below the number of CAPs that the
   inventory assigns to the controller.
-- **Status:** implemented in Git as the `CAPsMAN registered CAPs` service of
-  `wifi.academy` and `wifi.school`, plugin `check_mikrotik_wifi_cmr621` in
-  mode `caps`, pending deployment and live confirmation of the objects.
+- **Status:** implemented, deployed and live-confirmed on 2026-12-12:
+  `mtxrWlCMRemoteTable` is populated and `wifi.academy` reported
+  `CRITICAL - 3 CAPs registered, expected 4`. In the same window
+  `cap.floor2.academy` stopped answering SNMP, the likely cause of the
+  missing CAP, to be confirmed on the device and at the controller.
+  `wifi.school` runs the same revision; its live output was not captured.
 
 ## 5. Board health and unexpected restart
 
@@ -359,10 +367,10 @@ wireless state is partial and has to be verified first.
 | Board health | MikroTik devices | low | medium | the MIKROTIK-MIB objects |
 | Default route and next hop | edge router | medium | high | the routing protocol |
 | PoE budget | switches | medium | medium | not applicable, no PoE |
-| Associated clients (implemented in Git) | WiFi devices | high | high | the wireless objects confirmed |
+| Associated clients (disabled in the inventory) | WiFi devices | high | high | a firmware that populates the table, or an alternative object |
 | Radio state | WiFi devices | high | high | the wireless objects confirmed |
 | CAP registration | WiFi devices | high | high | CAPsMAN coverage confirmed |
-| Registered CAPs (implemented in Git) | controllers | high | high | CAPsMAN coverage confirmed |
+| Registered CAPs (deployed, live-confirmed) | controllers | high | high | confirmed on wifi.academy, wifi.school output pending |
 | Hardware health | Cisco devices | low | medium | deployed for the switches |
 | STP topology changes | switches | low | medium | deployed, thresholds to calibrate |
 | Port security | switches | medium | medium | port security not confirmed |
@@ -371,11 +379,12 @@ wireless state is partial and has to be verified first.
 
 The wireless checks are the most valuable and the most uncertain at the same
 time. The SNMP coverage of the wireless state of RouterOS 7 decides whether
-they are possible at all: the two checks of the table above are implemented
-in Git against the objects of MIKROTIK-MIB, with an UNKNOWN outcome for a
-firmware that does not populate them, but the deployment waits for the live
-survey from the monitoring VM that confirms the objects and the contents of
-the state column.
+they are possible at all. The live survey of 2026-12-12, run through the
+deployed services, settled half of it: the controller table
+`mtxrWlCMRemoteTable` is populated and the registered CAPs check is active,
+while the current CAP firmware does not populate `mtxrWlRtabEntryCount`, so
+the clients service is disabled in the inventory (`clients_checks` stays
+false) until a firmware upgrade or a confirmed alternative object.
 
 # How the checks would be wired in
 
