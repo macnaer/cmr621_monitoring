@@ -50,7 +50,9 @@ pipeline {
         sh "test -d '${SECRETS_DIR}'"
         sh "test -f '${SECRETS_DIR}/omd_admin_password'"
         sh "test -f '${SECRETS_DIR}/snmp_community'"
-        sh "test -f '${SECRETS_DIR}/.env'"
+        // The monitoring alerts read secrets/.env when it is present. A missing
+        // file only disables the alerts, so it never blocks the build.
+        sh "test -f '${SECRETS_DIR}/.env' || echo 'WARNING: ${SECRETS_DIR}/.env is missing, the monitoring Telegram alerts are disabled'"
         // curl runs on the agent host for the Telegram notification below. The
         // notification is optional, so a missing curl must not block the build.
         sh 'command -v curl || echo "curl is missing on the agent, the Telegram notification will fail"'

@@ -88,8 +88,9 @@ Create the local secret files before starting Compose. Never commit them:
 - `secrets/omd_admin_password` — password for the OMD/Thruk administrator.
 - `secrets/snmp_community` — the read-only SNMPv2c community configured on
   the network devices.
-- `secrets/.env` — the Telegram bot token (`TELEGRAM_TOKEN_CMR621`) and chat
-  id (`TELEGRAM_CHAT_ID_CMR621`) for the monitoring alerts.
+- `secrets/.env` (optional) — the Telegram bot token (`TELEGRAM_TOKEN_CMR621`)
+  and chat id (`TELEGRAM_CHAT_ID_CMR621`) for the monitoring alerts; when it is
+  absent the alerts are disabled.
 
 Each file contains only the exact value, on one line, without quotes or a
 prefix. Generate the administrator password on the Docker VM:

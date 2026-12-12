@@ -13,11 +13,13 @@
 #   7 output               the plugin output of the failing check
 #   8 long_date_time
 #
-# The bot token and the chat id are read from the Docker secret
-# /run/secrets/telegram_env, which mounts the deployment secrets/.env (the same
-# file that feeds the Jenkins credentials). They never reach the process
-# arguments or the logs: curl receives the request URL through a private config
-# file with mode 0600 that is removed afterwards.
+# The bot token and the chat id are read from secrets/.env, mounted read-only
+# at /run/cmr621-secrets (the same file that feeds the Jenkins credentials).
+# When the file or a key is absent the script logs a warning and exits 0, so
+# the monitoring alerts degrade gracefully instead of failing the core. The
+# token never reaches the process arguments or the logs: curl receives the
+# request URL through a private config file with mode 0600 that is removed
+# afterwards.
 
 set -eu
 
@@ -33,11 +35,11 @@ state="${6:-}"
 output="${7:-}"
 long_date_time="${8:-}"
 
-telegram_env=/run/secrets/telegram_env
+telegram_env=/run/cmr621-secrets/.env
 
-if [ ! -r "$telegram_env" ]; then
-    echo "notify_telegram_cmr621: cannot read $telegram_env" >&2
-    exit 1
+if [ ! -f "$telegram_env" ]; then
+    echo "notify_telegram_cmr621: $telegram_env is missing, notification skipped" >&2
+    exit 0
 fi
 
 # secrets/.env carries one KEY=value pair per line. Both keys mirror the
@@ -46,8 +48,8 @@ token="$(sed -n 's/^[[:space:]]*TELEGRAM_TOKEN_CMR621=[[:space:]]*\(.*\)[[:space
 chat_id="$(sed -n 's/^[[:space:]]*TELEGRAM_CHAT_ID_CMR621=[[:space:]]*\(.*\)[[:space:]]*$/\1/p' "$telegram_env" | tr -d '\r' | head -n 1)"
 
 if [ -z "$token" ] || [ -z "$chat_id" ]; then
-    echo "notify_telegram_cmr621: TELEGRAM_TOKEN_CMR621 or TELEGRAM_CHAT_ID_CMR621 missing in $telegram_env" >&2
-    exit 1
+    echo "notify_telegram_cmr621: TELEGRAM_TOKEN_CMR621 or TELEGRAM_CHAT_ID_CMR621 missing in $telegram_env, notification skipped" >&2
+    exit 0
 fi
 
 case "$state" in

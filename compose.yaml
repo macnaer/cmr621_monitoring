@@ -21,10 +21,17 @@ services:
     volumes:
       - omd-sites:/omd/sites
       - ./bootstrap:/root/ansible_dropin:ro
+      # Mount the secrets directory read-only so the notification script can
+      # read secrets/.env when it exists. The explicit bind type keeps the
+      # relative CI path from being read as a named volume, and a missing file
+      # only disables the Telegram alerts, it does not stop the container.
+      - type: bind
+        source: ${SECRETS_DIR:-./secrets}
+        target: /run/cmr621-secrets
+        read_only: true
     secrets:
       - omd_admin_password
       - snmp_community
-      - telegram_env
 
 volumes:
   omd-sites:
@@ -34,5 +41,3 @@ secrets:
     file: ${SECRETS_DIR:-./secrets}/omd_admin_password
   snmp_community:
     file: ${SECRETS_DIR:-./secrets}/snmp_community
-  telegram_env:
-    file: ${SECRETS_DIR:-./secrets}/.env

@@ -51,7 +51,7 @@ The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at 
 
 - Never commit SNMP community strings, OMD/Thruk passwords, Telegram tokens, or other secrets.
 - Local secrets belong in the ignored secrets/ directory and are injected using Docker secrets. Do not output secret values in logs, examples, or chat.
-- The Telegram bot token and chat id live in the Jenkins credential store as Secret text credentials `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`. `secrets/.env` holds the same values under the keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`; the monitoring container reads that file as the `telegram_env` Docker secret, and the pipeline never reads it. Keep all of them in sync after a rotation.
+- The Telegram bot token and chat id live in the Jenkins credential store as Secret text credentials `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`. `secrets/.env` holds the same values under the keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`; the monitoring container reads that file from the read-only mount of the secrets directory, and the alerts are disabled when the file is absent. The pipeline never reads it. Keep all of them in sync after a rotation.
 - SNMPv2c is unencrypted. Use read-only community credentials and restrict UDP/161 access to the monitoring server.
 - Thruk is published on 10.7.99.103:8443. Restrict access with the VM firewall to the administration network.
 - Do not expose additional service ports without approval.

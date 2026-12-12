@@ -144,7 +144,8 @@ Telegram bot and chat. The token and the chat id live in two places that must
 stay in sync after a rotation: the Jenkins Secret text credentials
 `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`, and `secrets/.env` on the VM
 (keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`). The monitoring
-container reads `secrets/.env` directly as the `telegram_env` Docker secret.
+container reads `secrets/.env` from the read-only mount of the secrets
+directory; the alerts are disabled when the file is absent.
 
 To rotate, update the bot with BotFather, edit the two `KEY=value` lines in
 `secrets/.env` on the VM and recreate the container:

@@ -183,8 +183,9 @@ as the Thruk user, defined in `bootstrap/nagios/contacts.cfg`. Its
 notifications go to Telegram through `bootstrap/nagios/notifications.cfg`:
 WARNING, CRITICAL, UNKNOWN and the OK recovery for services, DOWN,
 UNREACHABLE and UP for hosts. `bootstrap/scripts/notify_telegram_cmr621.sh`
-reads the bot token and the chat id from the Docker secrets and posts the
-message; the token never appears in the process arguments or the logs. While
+reads the bot token and the chat id from `secrets/.env` (mounted read-only
+into the container; the alert is skipped when the file is absent) and posts
+the message; the token never appears in the process arguments or the logs. While
 a state stays non-OK the notification repeats once an hour
 (`notification_interval 60`), see [troubleshooting.md](troubleshooting.md).
 
