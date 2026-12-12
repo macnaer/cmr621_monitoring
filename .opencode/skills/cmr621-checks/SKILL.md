@@ -35,6 +35,7 @@ description: Add or modify monitoring checks for the CMR621 devices. Use when a 
 - The playbook rejects an undefined host group and a duplicate host name, so
   a new group has to be defined in
   `bootstrap/nagios/hostgroups.cfg` first.
-- A contact needs its notification commands and periods even with disabled
-  notifications, the no-op commands in
-  `bootstrap/nagios/contacts.cfg` exist for that reason.
+- Notification settings live in `bootstrap/nagios/notifications.cfg`: the
+  alerting states of the `cmr621-generic-*` templates and the two Telegram
+  commands. Keep new checks on the `cmr621-generic-*` templates so they
+  inherit the alerting.

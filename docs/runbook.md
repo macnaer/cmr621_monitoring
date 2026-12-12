@@ -137,6 +137,26 @@ After that, log in with the user name and the current password.
 SNMPv2c sends the community unencrypted on the network. Restrict UDP/161 on
 the devices to the monitoring server, and use a high-entropy value.
 
+## Rotate the Telegram bot token and chat id
+
+The monitoring alerts and the Jenkins build notifications share the same
+Telegram bot and chat. The token and the chat id live in two places that must
+stay in sync after a rotation: the Jenkins Secret text credentials
+`TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`, and `secrets/.env` on the VM
+(keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`). The monitoring
+container reads `secrets/.env` directly as the `telegram_env` Docker secret.
+
+To rotate, update the bot with BotFather, edit the two `KEY=value` lines in
+`secrets/.env` on the VM and recreate the container:
+
+```sh
+sudo chmod 600 /home/master/cmr621_monitoring/secrets/.env
+sudo docker compose -p cmr621_monitoring up -d --force-recreate
+```
+
+Then update both Jenkins credentials so the pipeline keeps notifying the same
+chat.
+
 ## The persistent volume
 
 The site lives in the named Docker volume `omd-sites`. Everything under

@@ -24,6 +24,7 @@ services:
     secrets:
       - omd_admin_password
       - snmp_community
+      - telegram_env
 
 volumes:
   omd-sites:
@@ -33,3 +34,5 @@ secrets:
     file: ${SECRETS_DIR:-./secrets}/omd_admin_password
   snmp_community:
     file: ${SECRETS_DIR:-./secrets}/snmp_community
+  telegram_env:
+    file: ${SECRETS_DIR:-./secrets}/.env

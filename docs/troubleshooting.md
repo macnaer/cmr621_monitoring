@@ -39,11 +39,13 @@ use.
 not start.
 
 **Cause.** Naemon requires the notification commands and the notification
-periods for every contact, no matter whether its notifications are enabled.
-A contact with `*_notifications_enabled 0` still needs them.
+periods for every contact. The contact must reference a defined command, and
+the command must resolve to an installed notification handler.
 
-**Fix.** `bootstrap/nagios/contacts.cfg` defines two no-op notification
-commands and an always-on period next to the contact. Do not remove them.
+**Fix.** `bootstrap/nagios/contacts.cfg` points the contact at the Telegram
+commands that `bootstrap/nagios/notifications.cfg` defines, and carries the
+always-on period. Do not remove the commands or the period, the configuration
+check fails without them.
 
 ## Livestatus omits the column names when Columns: is used
 

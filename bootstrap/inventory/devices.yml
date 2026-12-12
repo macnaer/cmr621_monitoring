@@ -1,9 +1,9 @@
 schema_version: 1
 
 # The contact that Thruk uses for the Livestatus authorization and that owns
-# the monitored objects. It is defined in bootstrap/nagios/contacts.cfg. The
-# notifications of the contact are disabled, the Telegram notifications are
-# still deferred.
+# the monitored objects. It is defined in bootstrap/nagios/contacts.cfg and
+# receives the Telegram notifications on the states and cadence of
+# bootstrap/nagios/notifications.cfg.
 admin_contact: omdadmin
 
 # The inventory mirrors the IPAM at http://10.7.99.101:8000/api/ip-addresses/.
