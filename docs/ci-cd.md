@@ -31,6 +31,27 @@ The scratch container of stage 8 gets the two secret files mounted read-only,
 because the playbook reads them. The values do not reach the workspace or
 the log, the playbook tasks that touch them run with `no_log`.
 
+## Pull request validation (GitHub Actions)
+
+Every pull request and every push to `main` is validated by the GitHub Actions
+workflow `.github/workflows/validate.yml`, before Jenkins deploys anything:
+
+1. `docker compose config -q` validates the Compose file.
+2. The YAML of the playbook and the inventory is parsed.
+3. The Docker image is built.
+4. `ansible-playbook --syntax-check` checks the playbook.
+5. The playbook runs in a throwaway container against the demo site of the
+   image, ending in `naemon -pv`. That is the real syntax check of the Naemon
+   object configuration, including the asserts of the playbook.
+
+The workflow uses placeholder secret files in `ci-secrets/` (fake values), so
+no real credential is needed in CI and nothing secret is committed.
+
+To make the check a merge gate for `main`, enable
+`Settings → Branches → protect main → Require status checks to pass` and mark
+`Validate configuration` as required. The workflow is independent of the
+Jenkins pipeline: GitHub Actions validates, Jenkins deploys.
+
 ## Branch policy
 
 Only commits that belong to `main` are deployed. The check uses the branch
