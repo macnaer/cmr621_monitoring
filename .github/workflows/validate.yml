@@ -28,6 +28,9 @@ jobs:
       - name: Validate YAML
         run: python3 -c "import sys, yaml; [yaml.safe_load(open(f, encoding='utf-8')) for f in sys.argv[1:]]" bootstrap/playbook.yml bootstrap/inventory/devices.yml
 
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
       - name: Build image
         run: docker compose build
 

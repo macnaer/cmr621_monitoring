@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runbook // Power supply on rtr1.academy // CMR621</title>
+<meta name="description" content="Operator runbook for the Power supply CRITICAL alert on the Cisco ISR4431 router rtr1.academy (10.7.0.101).">
+<link rel="stylesheet" href="t2.css">
+</head>
+<body>
+<div class="t2-scanlines" aria-hidden="true"></div>
+
+<main class="t2-shell">
+
+  <header class="t2-hud">
+    <div class="t2-hud__bar">
+      <span class="t2-hud__brand">SKYNET <strong>//</strong> NOC DIAGNOSTIC LINK</span>
+      <span class="t2-hud__signal"><span class="t2-pip" aria-hidden="true"></span> telemetry live</span>
+      <span>node cmr621 &middot; omd demo</span>
+    </div>
+
+    <p class="t2-kicker">Runbook &middot; service alert</p>
+    <h1 class="t2-title">Power supply<span class="t2-cursor" aria-hidden="true">_</span></h1>
+    <p class="t2-subtitle">
+      rtr1.academy &middot; 10.7.0.101 &middot; Cisco ISR4431/K9 edge router &middot; host groups
+      <code class="t2-inline">network_devices</code>
+      <code class="t2-inline">cisco_routers</code>
+    </p>
+
+    <dl class="t2-meta">
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Host</dt>
+        <dd class="t2-meta__value">rtr1.academy</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Address</dt>
+        <dd class="t2-meta__value">10.7.0.101</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Service</dt>
+        <dd class="t2-meta__value">Power supply</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Alert state</dt>
+        <dd class="t2-meta__value"><span class="t2-state t2-state--critical">Critical</span></dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Duration</dt>
+        <dd class="t2-meta__value">read from the alert</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Thresholds</dt>
+        <dd class="t2-meta__value">no numeric threshold &middot; state based</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Check command</dt>
+        <dd class="t2-meta__value">check_<wbr>cisco_<wbr>power_<wbr>cmr621</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Contact / channel</dt>
+        <dd class="t2-meta__value">omdadmin &middot; Telegram</dd>
+      </div>
+    </dl>
+  </header>
+
+  <section class="t2-panel" aria-labelledby="signal">
+    <h2 class="t2-panel__title" id="signal"><span class="t2-panel__index">01</span> Signal</h2>
+
+    <pre class="t2-output"><span class="t2-output__tag">Plugin output, CRITICAL case</span>CRITICAL - Power Supply Module 0 off | psu_total=1 psu_on=0 psu_off=1
+Power Supply Module 0 (entity 3): off, 250W AC Power Supply for Cisco ISR4430</pre>
+
+    <p class="t2-hint">
+      The router has one installed power supply. <code class="t2-inline">psu_on=0</code>
+      and <code class="t2-inline">psu_off=1</code> mean that the only supply reports
+      <code class="t2-inline">off</code>. The device may still answer now, but it has no
+      second feed: the next power event takes the edge router down. Treat this as a
+      service-affecting condition, not as a monitoring defect.
+    </p>
+
+    <table class="t2-table">
+      <caption>Value by value</caption>
+      <thead>
+        <tr>
+          <th scope="col">Value</th>
+          <th scope="col">Meaning</th>
+          <th scope="col">Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>psu_total=1</code></td>
+          <td>One FRU-controlled <code>powerSupply(6)</code> entity was found.</td>
+          <td>Entity <code>3</code>, <code>Power Supply Module 0</code>. The logical entity <code>13</code> has no FRU row and the empty bay <code>22</code> is a container, so neither counts as a supply.</td>
+        </tr>
+        <tr>
+          <td><code>psu_on=0</code></td>
+          <td>No counted supply is in the <code>on</code> state.</td>
+          <td>No supply is feeding the router according to SNMP. This contributes to the CRITICAL state.</td>
+        </tr>
+        <tr>
+          <td><code>psu_off=1</code></td>
+          <td>The counted supply reports <code>cefcFRUOperState = 3 (off)</code>.</td>
+          <td>This is the value that raises CRITICAL. Confirm it on the device before touching the hardware.</td>
+        </tr>
+        <tr>
+          <td><code>Power Supply Module 0 ... off</code></td>
+          <td>The detail line names the entity and its model.</td>
+          <td>The model is the installed <code>250W AC Power Supply for Cisco ISR4430</code>. It identifies the part to inspect, not a replacement order number.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="t2-table">
+      <caption>Other results of the same check</caption>
+      <thead>
+        <tr>
+          <th scope="col">Output</th>
+          <th scope="col">Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>OK - 1 power supply on (...); single PSU, redundancy not available</code></td>
+          <td>The normal state of this router. One supply is on, the platform does not expose redundancy. Acknowledge and record, no remediation.</td>
+        </tr>
+        <tr>
+          <td><code>WARNING - 1 power supply on, 1 not present (...); redundancy not available</code></td>
+          <td>The device exposes a second <code>powerSupply(6)</code> entity that is not present while the first one is on. The device runs without redundancy.</td>
+        </tr>
+        <tr>
+          <td><code>CRITICAL - ... not functioning</code></td>
+          <td>The supply reports <code>cefcFRUOperState = 5 (notFunctioning)</code>. Same urgency as <code>off</code>.</td>
+        </tr>
+        <tr>
+          <td><code>UNKNOWN - ... unknown</code></td>
+          <td>The supply reports state <code>1 (unknown)</code>. The power state is not established; follow the SNMP triage below.</td>
+        </tr>
+        <tr>
+          <td><code>UNKNOWN - no FRU-controlled power supply found</code></td>
+          <td>The device answered, but the ENTITY-MIB or FRU-control walk returned no supply. This is usually a MIB, IOS or SNMP problem, not proof of a power failure.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="measure">
+    <h2 class="t2-panel__title" id="measure"><span class="t2-panel__index">02</span> What the check measures</h2>
+
+    <p>
+      The service runs the local plugin
+      <code class="t2-inline">check_cisco_power_cmr621</code> over SNMPv2c with
+      the read-only community. The plugin walks ENTITY-MIB and
+      CISCO-ENTITY-FRU-CONTROL-MIB, selects the entities of class
+      <code class="t2-inline">powerSupply(6)</code> that carry a
+      <code class="t2-inline">cefcFRUOperState</code> row and maps the state.
+      It does not call <code class="t2-inline">check_nwc_health</code>.
+    </p>
+
+    <table class="t2-table">
+      <caption>Objects</caption>
+      <thead>
+        <tr>
+          <th scope="col">Object</th>
+          <th scope="col">OID</th>
+          <th scope="col">Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>entPhysicalClass</code></td><td><code>1.3.6.1.2.1.47.1.1.1.1.5</code></td><td>select <code>powerSupply(6)</code></td></tr>
+        <tr><td><code>entPhysicalName</code></td><td><code>1.3.6.1.2.1.47.1.1.1.1.7</code></td><td>name in the output</td></tr>
+        <tr><td><code>entPhysicalDescr</code></td><td><code>1.3.6.1.2.1.47.1.1.1.1.2</code></td><td>model description</td></tr>
+        <tr><td><code>cefcFRUOperState</code></td><td><code>1.3.6.1.4.1.9.9.117.1.1.2.1.2</code></td><td>operational state: <code>1</code> unknown, <code>2</code> on, <code>3</code> off, <code>4</code> not present, <code>5</code> not functioning</td></tr>
+      </tbody>
+    </table>
+
+    <table class="t2-table">
+      <caption>Object definition</caption>
+      <thead>
+        <tr>
+          <th scope="col">Parameter</th>
+          <th scope="col">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Command</td><td><code>check_cisco_power_cmr621</code></td></tr>
+        <tr><td>Thresholds</td><td>No numeric threshold. <code>on</code> is OK, <code>off</code> and <code>notFunctioning</code> are CRITICAL, <code>notPresent</code> next to an <code>on</code> supply is WARNING, <code>unknown</code> is UNKNOWN.</td></tr>
+        <tr><td>Check interval</td><td>5 minutes</td></tr>
+        <tr><td>Max attempts / retry</td><td>3 / 1 minute</td></tr>
+        <tr><td>Deadline</td><td>30 seconds for the whole check, below the service check timeout</td></tr>
+        <tr><td>Inventory gate</td><td><code>power_checks: true</code> on the Cisco device</td></tr>
+        <tr><td>Template</td><td><code>bootstrap/templates/devices.cfg.j2</code></td></tr>
+        <tr><td>Command definition</td><td><code>bootstrap/nagios/commands.cfg</code></td></tr>
+        <tr><td>Plugin</td><td><code>bootstrap/plugins/check_cisco_power_cmr621.py</code></td></tr>
+      </tbody>
+    </table>
+
+    <p class="t2-hint">
+      The originally planned CISCO-ENVMON-MIB and
+      CISCO-POWER-REDUNDANCY-MIB are not implemented on IOS-XE 17.9.5a: both
+      walks return <code class="t2-inline">No Such Object</code>. The check uses
+      the objects that the device does expose. The router has one installed
+      supply and one power cable, and the platform does not report redundancy,
+      so a single <code>on</code> supply is OK with an explicit note. This is
+      deliberate: a permanent UNKNOWN would alert while the router is healthy.
+      The service becomes active with the deployment of the revision that adds
+      it; until then the service is absent from Thruk.
+    </p>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="triage">
+    <h2 class="t2-panel__title" id="triage"><span class="t2-panel__index">03</span> Triage</h2>
+
+    <ol class="t2-steps">
+      <li>
+        <h3>Confirm the state and its history in Thruk</h3>
+        <p>
+          Open <a href="https://10.7.99.103:8443">https://10.7.99.103:8443</a>
+          as <code class="t2-inline">omdadmin</code>, go to the host
+          <code class="t2-inline">rtr1.academy</code> and open the service
+          <code class="t2-inline">Power supply</code>. Read the state history,
+          the last check output and the notification log.
+        </p>
+        <ul class="t2-list">
+          <li>If the host itself is DOWN, the service result is secondary: restore reachability first.</li>
+          <li>A single CRITICAL after a maintenance or a cable change: verify the cable and the PSU seating before assuming a failed supply.</li>
+          <li>CRITICAL that persists across several checks: continue with the device checks below.</li>
+          <li>Flapping between OK and CRITICAL: suspect the cable, the PDU outlet or the supply itself; record both states.</li>
+        </ul>
+      </li>
+
+      <li>
+        <h3>Reproduce the plugin from the monitoring VM</h3>
+        <p>
+          Run the exact command of the service inside the monitoring container.
+          Read the community interactively so the secret never appears in the
+          shell history or in a log.
+        </p>
+<pre class="t2-code"><code>sudo docker compose -p cmr621_monitoring exec monitoring su - demo -c bash
+
+# inside the container
+read -rsp 'SNMP community: ' SNMP_COMMUNITY; echo
+/omd/sites/demo/local/lib/nagios/plugins/check_cisco_power_cmr621 \
+  -H 10.7.0.101 \
+  -C "$SNMP_COMMUNITY"
+unset SNMP_COMMUNITY</code></pre>
+        <p class="t2-hint">
+          The plugin is installed in
+          <code class="t2-inline">local/lib/nagios/plugins</code> by the
+          playbook. The community lives in the OMD resource file as
+          <code class="t2-inline">$USER2$</code> and must not be copied into
+          tickets or chat.
+        </p>
+      </li>
+
+      <li>
+        <h3>Read the ENTITY-MIB and FRU tables directly</h3>
+<pre class="t2-code"><code>read -rsp 'SNMP community: ' SNMP_COMMUNITY; echo
+snmpwalk -v2c -c "$SNMP_COMMUNITY" -On 10.7.0.101 1.3.6.1.2.1.47.1.1.1.1.5
+snmpwalk -v2c -c "$SNMP_COMMUNITY" -On 10.7.0.101 1.3.6.1.4.1.9.9.117.1.1.2.1.2
+unset SNMP_COMMUNITY</code></pre>
+        <p>
+          Look for the entity index whose class is <code class="t2-inline">6</code>
+          and confirm that the same index has a FRU state. The expected healthy
+          value is <code class="t2-inline">2</code>. A missing FRU row on a class
+          <code class="t2-inline">6</code> entity means the plugin correctly
+          ignores it; it is not a second supply.
+        </p>
+      </li>
+
+      <li>
+        <h3>Read the power state on the router itself</h3>
+        <p>Log in to rtr1.academy over SSH and collect:</p>
+<pre class="t2-code"><code>show environment
+show inventory
+show logging | include PLATFORM|POWER|PSU</code></pre>
+        <p>
+          <code class="t2-inline">show environment</code> lists the power
+          supply state and the temperature sensors.
+          <code class="t2-inline">show inventory</code> gives the PID and the
+          serial number of the installed supply.
+          <code class="t2-inline">show logging</code> may carry a platform or
+          power message; the absence of a matching line does not clear the
+          alert.
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="remediation">
+    <h2 class="t2-panel__title" id="remediation"><span class="t2-panel__index">04</span> Remediation</h2>
+
+    <h3>Single supply on, no second supply expected</h3>
+    <p>
+      The normal state of this router is
+      <code class="t2-inline">OK - 1 power supply on ... single PSU, redundancy not available</code>.
+      Acknowledge the message, record the state and leave the device in
+      service. Installing a second supply is a hardware change: it needs the
+      approval of the responsible engineer, the correct Cisco part and a
+      maintenance window, and it is not a reaction to an alert.
+    </p>
+
+    <h3>Supply off or not functioning</h3>
+    <ul class="t2-list">
+      <li>
+        Verify the power cable at both ends, the PDU outlet and the breaker.
+        Check the LED of the supply against the platform documentation.
+      </li>
+      <li>
+        If the router has only one supply, reseating or replacing it powers the
+        router down. Plan the maintenance window first; do not pull the supply
+        on the spot.
+      </li>
+      <li>
+        If a second supply is installed and one has failed, the router runs on
+        the remaining supply. Replace the failed one in the agreed window; the
+        device stays up on the other feed.
+      </li>
+      <li>
+        Use the PID from <code class="t2-inline">show inventory</code> for the
+        replacement and open a Cisco RMA case. Do not invent a part number.
+      </li>
+    </ul>
+
+    <h3>Second supply not present</h3>
+    <p>
+      The device exposes a second <code class="t2-inline">powerSupply(6)</code>
+      entity that is not present while the first one is on. If the site expects
+      redundancy, install the second supply and connect its feed in a
+      maintenance window. If redundancy is not expected, acknowledge the
+      warning and record the decision. On this router the empty bay is a
+      <code class="t2-inline">container(5)</code>, so this output is not
+      expected today.
+    </p>
+
+    <h3>UNKNOWN</h3>
+    <p>
+      An UNKNOWN is a check problem until proven otherwise. Confirm that the
+      SNMP agent answers, that the two walks return data and that the device is
+      not in the middle of an IOS upgrade or a reload. If
+      <code class="t2-inline">cefcFRUOperState</code> disappeared after an IOS
+      change, treat it as a MIB coverage problem and update the check in Git;
+      do not change the threshold or disable the service on the VM.
+    </p>
+
+    <div class="t2-callout t2-callout--danger">
+      <span class="t2-callout__tag">Hard limits</span>
+      Never pull, reseat or replace the only power supply of a live router
+      without the explicit approval of the responsible engineer and a
+      maintenance window. Never reload the router, change a threshold or edit
+      the monitoring configuration on the VM. The configuration is changed in
+      Git and deployed by the pipeline only.
+    </div>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="escalation">
+    <h2 class="t2-panel__title" id="escalation"><span class="t2-panel__index">05</span> Escalation</h2>
+
+    <table class="t2-table">
+      <caption>Who acts, and when</caption>
+      <thead>
+        <tr>
+          <th scope="col">Level</th>
+          <th scope="col">Trigger</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>On duty operator</td>
+          <td>CRITICAL or WARNING received</td>
+          <td>Triage steps 1-4, acknowledge, record the plugin output and the device readings.</td>
+        </tr>
+        <tr>
+          <td>Network engineer</td>
+          <td>Confirmed <code>off</code> or <code>notFunctioning</code></td>
+          <td>Inspect the feed, decide on the maintenance window and the replacement, open the RMA.</td>
+        </tr>
+        <tr>
+          <td>Facility or electrician</td>
+          <td>The supply has no input power and the PDU, outlet or breaker is suspect</td>
+          <td>Check the power feed and the breaker before the router hardware is touched.</td>
+        </tr>
+        <tr>
+          <td>Cisco TAC</td>
+          <td>The supply is not detected after a reseat, or the failure repeats</td>
+          <td>Case with <code>show environment</code>, <code>show inventory</code>, <code>show tech-support</code> and the plugin history.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="t2-hint">
+      Every state transition is delivered to the Telegram chat of the
+      <code class="t2-inline">omdadmin</code> contact: WARNING, CRITICAL and
+      UNKNOWN, plus the OK recovery, re-notified hourly while the state stays
+      non-OK.
+    </p>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="verify">
+    <h2 class="t2-panel__title" id="verify"><span class="t2-panel__index">06</span> Verification and closure</h2>
+
+    <ol class="t2-steps">
+      <li>
+        <h3>Re-run the check</h3>
+        <p>
+          Run the plugin command from triage step 2 again, then reschedule the
+          service in Thruk. A healthy single-supply router returns
+          <code class="t2-inline">OK - 1 power supply on ... single PSU, redundancy not available</code>.
+          If a second supply was installed, expect
+          <code class="t2-inline">2 power supplies on</code> without the
+          single-PSU note.
+        </p>
+      </li>
+      <li>
+        <h3>Confirm the device state</h3>
+        <p>
+          After a replacement, <code class="t2-inline">show environment</code>
+          has to report the supply as present and OK, and
+          <code class="t2-inline">show inventory</code> has to list the new PID
+          and serial number. The SNMP FRU state has to be
+          <code class="t2-inline">2 (on)</code>.
+        </p>
+      </li>
+      <li>
+        <h3>Observe for 24 hours</h3>
+        <p>
+          Watch the service for a day for flapping or a repeated CRITICAL.
+          Close the ticket with the before and after values and with the
+          maintenance window reference.
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="related">
+    <h2 class="t2-panel__title" id="related"><span class="t2-panel__index">07</span> References</h2>
+    <ul class="t2-list">
+      <li><a href="../checks.md">docs/checks.md</a> &mdash; the deployed checks, their commands and thresholds.</li>
+      <li><a href="../planned-checks.md">docs/planned-checks.md</a> &mdash; the power supply plan and the MIB limitations.</li>
+      <li><a href="../inventory.md">docs/inventory.md</a> &mdash; the inventory schema and the <code>power_checks</code> field.</li>
+      <li><a href="../troubleshooting.md">docs/troubleshooting.md</a> &mdash; known failure modes and diagnostics.</li>
+      <li><a href="../runbook.md">docs/runbook.md</a> &mdash; deploy, rollback and recovery procedures.</li>
+      <li><code>bootstrap/inventory/devices.yml</code> &mdash; the rtr1.academy object and its host groups.</li>
+    </ul>
+  </section>
+
+  <footer class="t2-footer">
+    <span><strong>File</strong> docs/runbooks/rtr1.academy-power-supply.html</span>
+    <span><strong>Runbook prepared</strong> 2026-12-12</span>
+    <span><strong>Theme</strong> t2.css</span>
+  </footer>
+
+</main>
+</body>
+</html>

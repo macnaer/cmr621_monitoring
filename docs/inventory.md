@@ -24,6 +24,7 @@ see the synchronisation section of the README.
 | `address` | the address Naemon polls |
 | `enabled` | whether the checks of the device run |
 | `resource_checks` | render the CPU load and memory usage services of a MikroTik device, default `false`, set only after the HOST-RESOURCES-MIB objects are confirmed |
+| `power_checks` | render the `Power supply` service of a Cisco device, default `false`, set only after the ENTITY-MIB and CISCO-ENTITY-FRU-CONTROL-MIB objects are confirmed |
 | `snmp_profile` | the SNMP credential profile, currently one shared read-only community |
 | `ipam_address` | the address the IPAM reports, kept for comparison |
 | `ipam_tags` | the IPAM tags of the record, the audit trail of the host group classification |
@@ -49,10 +50,12 @@ site configuration. Three rules decide what appears in the core:
 The services of a device are rendered only when the device is enabled and
 its kind is `network`. A MikroTik device receives the CPU load and memory
 usage services only when `resource_checks` is `true`; the Cisco devices
-receive them from the vendor branch without the flag.
+receive them from the vendor branch without the flag. A Cisco device receives
+the `Power supply` service only when `power_checks` is `true`.
 
-`gw1.academy` is the only device with `resource_checks: true` today. The
-objects it relies on are documented in [checks.md](checks.md).
+`gw1.academy` is the only device with `resource_checks: true` today.
+`rtr1.academy` is the only device with `power_checks: true`. The objects they
+rely on are documented in [checks.md](checks.md).
 
 ## The validations of the playbook
 
