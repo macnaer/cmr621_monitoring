@@ -11,6 +11,15 @@ it opens offline and prints readably.
 | Runbook | Alert | Host |
 | --- | --- | --- |
 | [sw3.academy-memory-usage.html](sw3.academy-memory-usage.html) | Memory usage, warning at 80% | `sw3.academy` (10.7.99.6) |
+| [wifi.academy-registered-caps.html](wifi.academy-registered-caps.html) | Registered CAPs, critical below 4 | `wifi.academy` (172.16.1.2) |
+| [wifi.school-registered-caps.html](wifi.school-registered-caps.html) | Registered CAPs, critical below 3 | `wifi.school` (192.168.1.2) |
+| [cap.floor1.academy-associated-wireless-clients.html](cap.floor1.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor1.academy` (172.16.0.1) |
+| [cap.floor2.academy-associated-wireless-clients.html](cap.floor2.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor2.academy` (172.16.0.2) |
+| [cap.floor3.academy-associated-wireless-clients.html](cap.floor3.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor3.academy` (172.16.0.3) |
+| [cap.floor1-kz.academy-associated-wireless-clients.html](cap.floor1-kz.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor1-kz.academy` (172.16.0.4) |
+| [cap.floor1.school-associated-wireless-clients.html](cap.floor1.school-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor1.school` (192.168.0.1) |
+| [cap.floor2.school-associated-wireless-clients.html](cap.floor2.school-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor2.school` (192.168.0.2) |
+| [cap.floor4.school-associated-wireless-clients.html](cap.floor4.school-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor4.school` (192.168.0.4) |
 
 ## Conventions
 
