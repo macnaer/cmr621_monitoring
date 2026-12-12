@@ -39,3 +39,7 @@ description: Add or modify monitoring checks for the CMR621 devices. Use when a 
   alerting states of the `cmr621-generic-*` templates and the two Telegram
   commands. Keep new checks on the `cmr621-generic-*` templates so they
   inherit the alerting.
+- A service that can raise an alert needs an operator runbook in
+  `../../../docs/runbooks/`, created with the `cmr621-runbooks` skill in the
+  same pull request. A runbook that contradicts the deployed object is worse
+  than none.

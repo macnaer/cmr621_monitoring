@@ -126,99 +126,6 @@ ignored local files.
 ## Documentation
 
 | Document | Content |
-**The files.** Every deployment carries the Git revision into the container through `CMR621_REVISION` in the Compose environment. The playbook reads it and records it in the generated configuration:
-
-```
-# Generated from the Git inventory at revision 8f1c2d3e....
-```
-
-**The precached object configuration.** Naemon is started by OMD with the option `-u`, it reads the pre-processed object configuration from `var/naemon/objects.precache` instead of the object files in `etc/naemon/conf.d`. The playbook regenerates that file with `naemon -pv` after it has written the configuration, and the command also verifies it, so a broken configuration stops the container before the core starts. Without this step the core keeps the configuration of the previous deployment.
-
-After the deployment the pipeline checks the configuration twice.
-
-**The files.** `bootstrap/scripts/verify_applied_config.sh` compares the generated file in the container, it has to carry the revision of the build, and the copied files in the container, they have to be byte identical to the ones in the workspace.
-
-**The running state.** The files in the site can be correct while the core runs something else, so the pipeline reads the state of the core from the Livestatus API and compares it with the repository. `bootstrap/scripts/check_applied_state.py` checks that
-
-- every device of the inventory is known by the core,
-- its host groups match the inventory,
-- the active checks are enabled exactly for the enabled devices,
-- the contact of the inventory is assigned to the host,
-- every host group of the configuration is loaded by the core.
-
-A host group without a member is reported as a note, it is invisible in the web interface until one of its devices is enabled.
-
-Both checks fail the build when the configuration was not applied, and the rollback then restores the previous revision.
-
-The revision of the running configuration can be read at any time:
-
-```sh
-docker compose -p cmr621_monitoring exec -T monitoring \
-  head -1 /omd/sites/demo/etc/naemon/conf.d/cmr621-devices.cfg
-```
-
-### Rollback
-
-The configuration is not part of the Docker image. `docker/Dockerfile` only adds `apache2-utils` to the upstream OMD image, so the image changes only when the Dockerfile changes. The configuration is mounted from the workspace into the container at `/root/ansible_dropin` and applied by the Ansible playbook when the container starts.
-
-Restoring the image alone therefore leaves the new configuration in place. After every successful deployment the pipeline records the deployed revision in `/home/master/cmr621_monitoring/.deployed-revision`. When the verification fails, it restores the rollback image, checks the recorded revision out into the workspace, recreates the container and waits for the site. The configuration of the previous revision is live again, and the workspace is then restored to the new revision. The rollback passes the recorded revision into the container as well, so a configuration that carries the stamp shows the revision that is really running.
-
-If the recorded revision is not in the workspace, for example after the agent was reinstalled, the pipeline cannot restore the configuration and prints the manual recovery command:
-
-```sh
-git -C /home/master/cmr621_monitoring checkout <revision>
-docker compose -p cmr621_monitoring up -d --force-recreate
-```
-
-The waiting for the site lives in `bootstrap/scripts/wait_for_site.sh`. It is used by the deployment and by the rollback, because a running core also means that the startup playbook finished.
-
-### Jenkins job configuration
-
-- Job type: Pipeline, script from SCM.
-- SCM: Git, `https://github.com/macnaer/cmr621_monitoring`, branch `main`.
-- Trigger: poll the repository on a schedule, for example `*/5 * * * *`. The repository is public, so no credentials are needed.
-- The job must be restricted to the `remote-docker` node. The agent user needs membership in the `docker` group and a Docker Compose v2 installation.
-- The compose project name is pinned in `compose.yaml` (`name: cmr621_monitoring`) so the `omd-sites` volume keeps its name regardless of the working directory.
-
-### Jenkins workspace
-
-The agent clones the repository into the workspace that Jenkins manages for the job, under the agent remote root (`/home/master/nagios/workspace`). That root must exist and be writable by the agent user, otherwise Jenkins cannot create the job workspace and the checkout fails with `Failed to exec spawn helper`:
-
-```sh
-sudo mkdir -p /home/master/nagios/workspace
-sudo chown -R master:master /home/master/nagios
-```
-
-Do not use the deployment directory that holds the secret files as the workspace. The Git plugin removes untracked files before checkout, which would delete the secrets. The secrets stay in `/home/master/cmr621_monitoring/secrets` and are read from there through `SECRETS_DIR`.
-### Verifying the monitored hosts
-
-The pipeline checks that the core actually knows every enabled device from the inventory. The helper script reads `bootstrap/inventory/devices.yml`, queries the Livestatus API of the core and compares the result:
-
-```sh
-docker compose exec monitoring python3 bootstrap/scripts/check_monitored_hosts.py \
-  /omd/sites/demo/tmp/run/live bootstrap/inventory/devices.yml
-```
-
-The script exits with 1 when an enabled device is missing from the core, which fails the deployment and restores the previous image.
-### Secrets during a pipeline run
-
-Secret values stay on the server and are never copied into the workspace or printed. `compose.yaml` reads them from `${SECRETS_DIR:-./secrets}`, and the pipeline sets `SECRETS_DIR=/home/master/cmr621_monitoring/secrets` on the agent. The pipeline only checks that the two secret files and `secrets/.env` exist.
-
-Keep the secret files readable by the deployment administrator only:
-
-```sh
-chmod 600 /home/master/cmr621_monitoring/secrets/omd_admin_password
-chmod 600 /home/master/cmr621_monitoring/secrets/snmp_community
-chmod 600 /home/master/cmr621_monitoring/secrets/.env
-```
-
-### Telegram build notifications
-
-The pipeline reports its own build results to Telegram. The `post` block sends a message after every build, for successful, failed and aborted runs alike. The message contains the job name, the build number, the branch, the short commit hash, the build result and whether the build was deployed to the monitoring VM. The job runs with `skipDefaultCheckout()`, so the Checkout stage stores the branch returned by `checkout scm` in `GIT_BRANCH`; a multibranch job uses `BRANCH_NAME` instead. The `origin/` prefix is removed, and `unknown` is shown only when neither source nor Git itself reports a branch.
-
-The bot token and the chat id come from the Jenkins credential store as two Secret text credentials:
-
-| Credential ID | Content |
 | --- | --- |
 | [docs/runbook.md](docs/runbook.md) | deploy, rollback, rotation, lockout recovery, verifying the deployed state |
 | [docs/ci-cd.md](docs/ci-cd.md) | the Jenkins pipeline, its stages, the branch policy, the scratch validation, the secrets during a run |
@@ -226,13 +133,16 @@ The bot token and the chat id come from the Jenkins credential store as two Secr
 | [docs/inventory.md](docs/inventory.md) | the inventory schema, the rendering rules, the validations |
 | [docs/planned-checks.md](docs/planned-checks.md) | the checks that are planned but not implemented, per device class |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | the known failure modes, their causes and the diagnostics |
+| [docs/runbooks/](docs/runbooks/) | the HTML alert runbooks, one per alert, in the shared T2 theme |
 
 The agent skills of this repository live in `.opencode/skills/`:
 `cmr621-deploy` for deployments and recoveries, `cmr621-troubleshoot` for
 diagnosing the running core, `cmr621-checks` for adding and modifying
-checks, `cmr621-ipam-sync` for the IPAM synchronisation. OpenCode discovers
-them automatically, and they are listed with their activation conditions in
-`AGENTS.md`.
+checks, `cmr621-ipam-sync` for the IPAM synchronisation and
+`cmr621-runbooks` for the alert runbooks. OpenCode discovers them
+automatically, and they are listed with their activation conditions in
+`AGENTS.md`. The prompt templates in `.opencode/commands/` expose the two
+most frequent tasks as `/runbook` and `/verify-deploy`.
 
 ## Current implementation boundary
 

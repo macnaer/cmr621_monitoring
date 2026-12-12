@@ -189,6 +189,9 @@ the message; the token never appears in the process arguments or the logs. While
 a state stays non-OK the notification repeats once an hour
 (`notification_interval 60`), see [troubleshooting.md](troubleshooting.md).
 
+Each alert has an operator runbook in [runbooks/](runbooks/) when one exists;
+the [index](runbooks/README.md) lists the alerts that are covered.
+
 ## What is intentionally absent
 
 - The MikroTik WiFi controllers and access points receive no CPU and memory

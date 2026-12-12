@@ -30,6 +30,10 @@ description: Deploy, roll back and recover the CMR621 monitoring stack. Use when
   ones. Never leave a file behind that the deployed revision does not define.
 - Report exactly which checks ran. Do not claim a deployment or a validation
   passed unless it actually ran.
+- The deploy stage writes `secrets/.env` from the `TELEGRAM_TOKEN_CMR621` and
+  `CHAT_ID_CMR621` Jenkins credentials before Compose starts the container. A
+  missing or broken credential only warns and leaves the monitoring alerts
+  disabled, it never blocks the deployment.
 
 ## Where the details live
 
