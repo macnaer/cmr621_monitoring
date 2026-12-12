@@ -30,9 +30,10 @@ The plugin reads the wireless objects of MIKROTIK-MIB
               only by the firmwares that implement them, so a missing
               object ends the check with UNKNOWN instead of a false OK.
 
-The state column of a registered CAP is reported verbatim: its
-enumeration is a number in the current revision of the MIB and has to be
-confirmed on the device before the check gains a state decoding.
+The state column of a registered CAP is reported verbatim: in the current
+revision of MIKROTIK-MIB `mtxrWlCMRemoteState` is a string, older revisions
+carry a number, so the value is printed as it arrives and a decoding can be
+added once the live survey shows what the devices return.
 """
 
 import argparse

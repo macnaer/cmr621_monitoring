@@ -346,8 +346,11 @@ wireless state is partial and has to be verified first.
 
 The wireless checks are the most valuable and the most uncertain at the same
 time. The SNMP coverage of the wireless state of RouterOS 7 decides whether
-they are possible at all, that has to be established before any of them is
-planned further.
+they are possible at all: the two checks of the table above are implemented
+in Git against the objects of MIKROTIK-MIB, with an UNKNOWN outcome for a
+firmware that does not populate them, but the deployment waits for the live
+survey from the monitoring VM that confirms the objects and the contents of
+the state column.
 
 # How the checks would be wired in
 
