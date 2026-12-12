@@ -7,7 +7,7 @@
 # active_checks_enabled 0 until their monitoring is approved.
 {% for device in monitoring_inventory.devices if device.address %}
 define host {
-    use generic-host
+    use cmr621-generic-host
     host_name {{ device.id }}
     alias {{ device.alias }}
     address {{ device.address }}
@@ -25,7 +25,7 @@ define host {
 {% if device.enabled | bool and device.kind == 'network' %}
 {% set uptime = monitoring_inventory.thresholds.uptime %}
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description SNMP agent and uptime
     check_command check_snmp_sysuptime_cmr621!{{ (uptime.critical_seconds | int) * 100 }}
@@ -38,7 +38,7 @@ define service {
 {% set cpu = monitoring_inventory.thresholds.cpu %}
 {% set memory = monitoring_inventory.thresholds.memory %}
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description CPU load
     check_command check_nwc_cpu_cmr621!{{ cpu.warning_percent }}!{{ cpu.critical_percent }}
@@ -49,7 +49,7 @@ define service {
 }
 
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Memory usage
     check_command check_nwc_memory_cmr621!{{ memory.warning_percent }}!{{ memory.critical_percent }}
@@ -61,7 +61,7 @@ define service {
 {% if 'cisco_switches' in device.hostgroups %}
 
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Hardware health
     check_command check_nwc_hardware_health_cmr621
@@ -73,7 +73,7 @@ define service {
 
 {% set stp = monitoring_inventory.thresholds.stp %}
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description STP topology changes
     check_command check_stp_changes_cmr621!{{ stp.warning_changes_per_window }}!{{ stp.critical_sustained_checks }}!{{ stp.window_minutes * 60 }}
@@ -88,7 +88,7 @@ define service {
 {% set cpu = monitoring_inventory.thresholds.cpu %}
 {% set memory = monitoring_inventory.thresholds.memory %}
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description CPU load
     check_command check_mikrotik_cpu_cmr621!{{ cpu.warning_percent }}!{{ cpu.critical_percent }}
@@ -99,7 +99,7 @@ define service {
 }
 
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Memory usage
     check_command check_mikrotik_memory_cmr621!{{ memory.warning_percent }}!{{ memory.critical_percent }}
@@ -112,7 +112,7 @@ define service {
 {% for interface in device.interfaces | default([]) %}
 {% if interface.expected_up | default(true) %}
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} status
     check_command check_nwc_interface_status_cmr621!{{ interface.name }}
@@ -124,7 +124,7 @@ define service {
 {% endif %}
 {% set utilization = monitoring_inventory.thresholds.interface_utilization %}
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} utilization
     check_command check_nwc_interface_usage_cmr621!{{ interface.name }}!{{ utilization.warning_percent }}!{{ utilization.critical_percent }}
@@ -135,7 +135,7 @@ define service {
 }
 
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} errors
     check_command check_nwc_interface_errors_cmr621!{{ interface.name }}
@@ -146,7 +146,7 @@ define service {
 }
 
 define service {
-    use generic-service
+    use cmr621-generic-service
     host_name {{ device.id }}
     service_description Interface {{ interface.name }} discards
     check_command check_nwc_interface_discards_cmr621!{{ interface.name }}

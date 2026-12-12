@@ -11,9 +11,10 @@ the `main` branch to the monitoring VM.
 - Configuration source of truth: this Git repository.
 - CI: a Jenkins pipeline on the remote-docker agent deploys the main branch
   to the monitoring VM.
-- Notifications: monitoring alerts to Telegram are intentionally deferred to
-  the final implementation phase. The Jenkins pipeline already reports its
-  own build results to Telegram.
+- Notifications: monitoring alerts go to Telegram as Naemon notifications
+  (WARNING, CRITICAL, UNKNOWN and the recoveries for services; DOWN,
+  UNREACHABLE and UP for hosts), re-notified once an hour while non-OK. The
+  Jenkins pipeline separately reports its own build results to Telegram.
 - Grafana and centralized syslog are out of scope for the current deployment.
 
 The OMD image bundles optional tools, but this project exposes only its HTTPS
@@ -82,11 +83,13 @@ the IPAM only provides the device list.
 
 ## Quick start
 
-Create two local secret files before starting Compose. Never commit them:
+Create the local secret files before starting Compose. Never commit them:
 
 - `secrets/omd_admin_password` — password for the OMD/Thruk administrator.
 - `secrets/snmp_community` — the read-only SNMPv2c community configured on
   the network devices.
+- `secrets/.env` — the Telegram bot token (`TELEGRAM_TOKEN_CMR621`) and chat
+  id (`TELEGRAM_CHAT_ID_CMR621`) for the monitoring alerts.
 
 Each file contains only the exact value, on one line, without quotes or a
 prefix. Generate the administrator password on the Docker VM:
@@ -103,7 +106,7 @@ firewall so only the administration network can reach it.
 
 From the repository root:
 
-1. Create the two secret files described above.
+1. Create the secret files described above.
 2. Run `docker compose build` once to add `htpasswd` (from
    `apache2-utils`) to the image.
 3. Run `docker compose up -d`.
@@ -197,13 +200,14 @@ docker compose exec monitoring python3 bootstrap/scripts/check_monitored_hosts.p
 The script exits with 1 when an enabled device is missing from the core, which fails the deployment and restores the previous image.
 ### Secrets during a pipeline run
 
-Secret values stay on the server and are never copied into the workspace or printed. `compose.yaml` reads them from `${SECRETS_DIR:-./secrets}`, and the pipeline sets `SECRETS_DIR=/home/master/cmr621_monitoring/secrets` on the agent. The pipeline only checks that both files exist.
+Secret values stay on the server and are never copied into the workspace or printed. `compose.yaml` reads them from `${SECRETS_DIR:-./secrets}`, and the pipeline sets `SECRETS_DIR=/home/master/cmr621_monitoring/secrets` on the agent. The pipeline only checks that the two secret files and `secrets/.env` exist.
 
 Keep the secret files readable by the deployment administrator only:
 
 ```sh
 chmod 600 /home/master/cmr621_monitoring/secrets/omd_admin_password
 chmod 600 /home/master/cmr621_monitoring/secrets/snmp_community
+chmod 600 /home/master/cmr621_monitoring/secrets/.env
 ```
 
 ### Telegram build notifications
@@ -230,10 +234,10 @@ them automatically, and they are listed with their activation conditions in
 
 ## Current implementation boundary
 
-This bootstrap does not include monitoring alerts to Telegram, Grafana,
-syslog, or long-term metrics storage. Telegram is used only for the Jenkins
-build notifications. Every network device with an address is enabled, the
-cameras remain disabled until they have an address. Temperature and
-hardware checks are enabled only after confirming that the devices expose
-the required sensors. Monitoring alerts to Telegram are integrated only
-after the checks and the recovery behavior have been accepted.
+This bootstrap does not include Grafana, syslog, or long-term metrics
+storage. Telegram is used for the monitoring alerts (the Naemon
+notifications described in `docs/checks.md`) and, separately, for the
+Jenkins build notifications. Every network device with an address is
+enabled, the cameras remain disabled until they have an address.
+Temperature and hardware checks are enabled only after confirming that the
+devices expose the required sensors.

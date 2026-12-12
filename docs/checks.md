@@ -176,14 +176,17 @@ TimeTicks and appends the colon of the Nagios range, so the rendered value is
 `-c 60000:`. The template computes `$ARG1$` from
 `thresholds.uptime.critical_seconds`.
 
-## The contact
+## Notifications
 
 Every host and every service carries the contact `omdadmin`, the same name
 as the Thruk user, defined in `bootstrap/nagios/contacts.cfg`. Its
-notifications are disabled, so nothing is sent out yet; the file carries two
-no-op notification commands and an always-on period because Naemon requires
-them for every contact, see [troubleshooting.md](troubleshooting.md). When
-the Telegram notifications are implemented, the no-op commands are replaced.
+notifications go to Telegram through `bootstrap/nagios/notifications.cfg`:
+WARNING, CRITICAL, UNKNOWN and the OK recovery for services, DOWN,
+UNREACHABLE and UP for hosts. `bootstrap/scripts/notify_telegram_cmr621.sh`
+reads the bot token and the chat id from the Docker secrets and posts the
+message; the token never appears in the process arguments or the logs. While
+a state stays non-OK the notification repeats once an hour
+(`notification_interval 60`), see [troubleshooting.md](troubleshooting.md).
 
 ## What is intentionally absent
 
@@ -199,5 +202,5 @@ the Telegram notifications are implemented, the no-op commands are replaced.
   hardware health check.
 - Cameras are outside the SNMP scope; once they are enabled and addressed,
   they receive the ICMP host check only, with no SNMP, RTSP or ONVIF checks.
-- Monitoring alerts to Telegram are deferred, the pipeline notifications are
-  a separate concern.
+- The pipeline build notifications to Telegram are a separate concern from
+  the monitoring alerts, see [ci-cd.md](ci-cd.md).

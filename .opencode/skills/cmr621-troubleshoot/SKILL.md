@@ -25,8 +25,9 @@ description: Diagnose the running Naemon core and Thruk of the CMR621 monitoring
 - A query with a `Columns:` header loses the row of the column names. Send
   `ColumnHeaders: on` to bring it back.
 - Naemon requires the notification commands and the notification periods for
-  every contact, even when its notifications are disabled. The no-op commands
-  in `bootstrap/nagios/contacts.cfg` exist for that reason.
+  every contact. The contact points at the Telegram commands in
+  `bootstrap/nagios/notifications.cfg` and the always-on period in
+  `bootstrap/nagios/contacts.cfg`.
 
 ## Where the details live
 

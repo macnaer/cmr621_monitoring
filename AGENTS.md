@@ -20,7 +20,7 @@ Act as the engineer responsible for designing, configuring, and maintaining this
 - Current bundle: OMD Labs 5.70, with Naemon and Thruk.
 - OMD Labs 5.70 does not include Nagios Core. Its supported core choices in this deployment are Naemon, Icinga 2, or none. Do not configure Nagios Core in this image. Naemon is Nagios-compatible, but is not Nagios Core.
 - Git is the source of truth. A Jenkins pipeline on the `remote-docker` agent validates the configuration, builds the image, and deploys the `main` branch to the monitoring VM; other branches are validated but never deployed. A failed smoke test restores the previous image. Manual deployment stays available for recovery.
-- Monitoring alerts to Telegram are the final implementation phase. The Jenkins pipeline already sends Telegram notifications about its own build results; that is a separate concern and does not replace the monitoring alerts.
+- Monitoring alerts go to Telegram as Naemon notifications: WARNING, CRITICAL and UNKNOWN with the OK recovery for services, and DOWN, UNREACHABLE and UP for hosts, re-notified once an hour while a state stays non-OK. The Jenkins pipeline separately sends Telegram notifications about its own build results; that is a separate concern.
 - Grafana, centralized syslog, and long-term metrics storage are currently out of scope. Do not add them without approval.
 
 ## Device inventory and monitoring scope
@@ -35,7 +35,7 @@ The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at 
 - 10 Hikvision IP cameras without an address. The IPAM has no camera entries.
 - Every network device with an address is enabled; the cameras stay disabled until they have an address. A device that is added later stays disabled until its address is approved and its reachability from the monitoring VM is confirmed. A disabled device with an address is still rendered as a host object with active_checks_enabled 0, so that it is a member of its host groups. A device without an address is not rendered at all.
 - The host groups are cisco_routers, cisco_switches, mikrotik_routers, mikrotik_wifi_caps and ip_cameras, plus network_devices as the umbrella group of all network devices. Every device lists its groups in its `hostgroups` field; the playbook rejects an undefined group.
-- The contact of the site is omdadmin, defined in bootstrap/nagios/contacts.cfg. Its name has to match the Thruk user, Livestatus compares the authenticated user with the name of the contact. Its notifications are disabled. Naemon requires the notification commands and the notification periods for every contact even when its notifications are disabled, so the file also defines two no-op notification commands and an always-on period. Do not remove them, the configuration check fails without them.
+- The contact of the site is omdadmin, defined in bootstrap/nagios/contacts.cfg. Its name has to match the Thruk user, Livestatus compares the authenticated user with the name of the contact. Its notifications go to Telegram through the commands in bootstrap/nagios/notifications.cfg, with the always-on period in contacts.cfg. The notification states and cadence live in the cmr621-generic-host and cmr621-generic-service templates, which the objects of the inventory use instead of the stock generic templates.
 - A host group without a member is invisible in the web interface, the Livestatus module never returns it. The group authorization is strict, a group is only shown when the user is a contact of every host of the group.
 - Use SNMPv2c for Cisco and MikroTik devices. Cameras are ping-only; do not add SNMP, RTSP, or ONVIF checks for them unless requested.
 - Interface checks are limited to the links listed in the inventory: the ISR4431 interfaces GigabitEthernet0/0/0 and GigabitEthernet0/0/1, the uplink GigabitEthernet0/43 of sw3.academy, Port-channel1 of sw3.school and the Port-channel1 members GigabitEthernet0/45 and GigabitEthernet0/46 on both switches.
@@ -51,7 +51,7 @@ The source inventory is bootstrap/inventory/devices.yml. It mirrors the IPAM at 
 
 - Never commit SNMP community strings, OMD/Thruk passwords, Telegram tokens, or other secrets.
 - Local secrets belong in the ignored secrets/ directory and are injected using Docker secrets. Do not output secret values in logs, examples, or chat.
-- The Telegram bot token and chat id live in the Jenkins credential store as Secret text credentials `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`. `secrets/.env` holds the same values under the keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`; the pipeline never reads that file. Keep both in sync after a rotation.
+- The Telegram bot token and chat id live in the Jenkins credential store as Secret text credentials `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`. `secrets/.env` holds the same values under the keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`; the monitoring container reads that file as the `telegram_env` Docker secret, and the pipeline never reads it. Keep all of them in sync after a rotation.
 - SNMPv2c is unencrypted. Use read-only community credentials and restrict UDP/161 access to the monitoring server.
 - Thruk is published on 10.7.99.103:8443. Restrict access with the VM firewall to the administration network.
 - Do not expose additional service ports without approval.
