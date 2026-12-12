@@ -297,6 +297,9 @@ wireless state is partial and has to be verified first.
   should serve clients, or when it exceeds the planned capacity of the AP.
 - **Note:** the zero client check has to know which access points are
   expected to serve clients, the inventory is the place for that.
+- **Status:** implemented in Git as the `Associated wireless clients` service
+  of the `cap.*` hosts, plugin `check_mikrotik_wifi_cmr621` in mode
+  `clients`, pending deployment and live confirmation of the objects.
 
 ## 2. Radio operational state
 
@@ -326,6 +329,9 @@ wireless state is partial and has to be verified first.
   verified, otherwise the count goes through the RouterOS API.
 - **State:** CRITICAL when the count drops below the number of CAPs that the
   inventory assigns to the controller.
+- **Status:** implemented in Git as the `CAPsMAN registered CAPs` service of
+  `wifi.academy` and `wifi.school`, plugin `check_mikrotik_wifi_cmr621` in
+  mode `caps`, pending deployment and live confirmation of the objects.
 
 ## 5. Board health and unexpected restart
 
@@ -353,10 +359,10 @@ wireless state is partial and has to be verified first.
 | Board health | MikroTik devices | low | medium | the MIKROTIK-MIB objects |
 | Default route and next hop | edge router | medium | high | the routing protocol |
 | PoE budget | switches | medium | medium | not applicable, no PoE |
-| Associated clients | WiFi devices | high | high | the wireless objects confirmed |
+| Associated clients (implemented in Git) | WiFi devices | high | high | the wireless objects confirmed |
 | Radio state | WiFi devices | high | high | the wireless objects confirmed |
 | CAP registration | WiFi devices | high | high | CAPsMAN coverage confirmed |
-| Registered CAPs | controllers | high | high | CAPsMAN coverage confirmed |
+| Registered CAPs (implemented in Git) | controllers | high | high | CAPsMAN coverage confirmed |
 | Hardware health | Cisco devices | low | medium | deployed for the switches |
 | STP topology changes | switches | low | medium | deployed, thresholds to calibrate |
 | Port security | switches | medium | medium | port security not confirmed |
@@ -365,8 +371,11 @@ wireless state is partial and has to be verified first.
 
 The wireless checks are the most valuable and the most uncertain at the same
 time. The SNMP coverage of the wireless state of RouterOS 7 decides whether
-they are possible at all, that has to be established before any of them is
-planned further.
+they are possible at all: the two checks of the table above are implemented
+in Git against the objects of MIKROTIK-MIB, with an UNKNOWN outcome for a
+firmware that does not populate them, but the deployment waits for the live
+survey from the monitoring VM that confirms the objects and the contents of
+the state column.
 
 # How the checks would be wired in
 

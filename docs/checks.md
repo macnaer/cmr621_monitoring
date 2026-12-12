@@ -22,6 +22,8 @@ of the device.
 | Hardware health | `check_nwc_hardware_health_cmr621` | enabled Cisco switches | the thresholds of the vendor, read by the plugin |
 | Power supply | `check_cisco_power_cmr621` | enabled Cisco devices with `power_checks: true`, today `rtr1.academy` | no numeric threshold: a single supply on is OK with a note, a missing second supply is WARNING, off or not functioning is CRITICAL, unknown is UNKNOWN |
 | STP topology changes | `check_stp_changes_cmr621` | enabled Cisco switches | per VLAN: warning above 6 changes in 60 min, critical when new changes keep arriving in 3 checks in a row |
+| CAPsMAN registered CAPs | `check_mikrotik_caps_cmr621` | WiFi controllers | critical below the expected CAP count |
+| Associated wireless clients | `check_mikrotik_clients_cmr621` | WiFi CAPs | informational until a minimum is set, warning below it |
 | Interface status | `check_nwc_interface_status_cmr621` | the interfaces of the inventory | expected up |
 | Interface utilization | `check_nwc_interface_usage_cmr621` | the interfaces of the inventory | warning 80%, critical 90% of the link speed |
 | Interface errors | `check_nwc_interface_errors_cmr621` | the interfaces of the inventory | the plugin defaults, calibrated later |
@@ -165,6 +167,36 @@ The services are rendered only for a MikroTik device with
 `resource_checks: true` in the inventory. Today only `gw1.academy` carries the
 flag; the WiFi controllers and the access points keep the host and uptime
 checks only.
+
+## CAPsMAN and wireless clients
+
+The plugin `bootstrap/plugins/check_mikrotik_wifi_cmr621.py`, which the
+playbook installs into `/omd/sites/demo/local/lib/nagios/plugins`, reads the
+wireless objects of MIKROTIK-MIB (`1.3.6.1.4.1.14988`):
+
+- `CAPsMAN registered CAPs` on the controllers (`capsman_role: controller`):
+  it walks `mtxrWlCMRemoteTable` (`.1.3.6.1.4.1.14988.1.1.1.11`) and reports
+  the registered CAPs with their name and state; CRITICAL when the table
+  holds fewer rows than `expected_caps` in the inventory. The state column is
+  reported verbatim until its enumeration is confirmed on the device.
+- `Associated wireless clients` on the CAPs (`capsman_role: cap`): it reads
+  `mtxrWlRtabEntryCount` (`.1.3.6.1.4.1.14988.1.1.1.4`); WARNING when the
+  count stays below the minimum. On CAPsMAN the clients may live in the
+  table of the controller instead of the local registration table of the
+  CAP, so the minimum is 0 by default (`thresholds.wifi.min_clients`) and
+  the service stays informational until the live survey shows where the
+  clients are counted; a positive `min_clients` on a device entry arms it.
+
+The wireless tables of MIKROTIK-MIB are populated only by the firmwares that
+implement them. A firmware that does not populate them ends the check with
+UNKNOWN, `MIKROTIK-MIB ... not populated by this firmware`, instead of a
+false OK. The services are implemented in Git but not deployed yet; confirm
+the objects from the monitoring VM before the deployment:
+
+```sh
+snmpwalk -v2c -c <community> 172.16.1.2 1.3.6.1.4.1.14988.1.1.1.11
+snmpget -v2c -c <community> 172.16.0.1 1.3.6.1.4.1.14988.1.1.1.4
+```
 
 ## Power supply
 

@@ -122,6 +122,33 @@ define service {
     retry_interval 1
 }
 {% endif %}
+{% if device.vendor == 'mikrotik' and device.capsman_role | default('') == 'controller' %}
+
+define service {
+    use cmr621-generic-service
+    host_name {{ device.id }}
+    service_description CAPsMAN registered CAPs
+    check_command check_mikrotik_caps_cmr621!{{ device.expected_caps }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
+    max_check_attempts 3
+    check_interval 5
+    retry_interval 1
+}
+{% endif %}
+{% if device.vendor == 'mikrotik' and device.capsman_role | default('') == 'cap' %}
+{% set wifi = monitoring_inventory.thresholds.wifi %}
+
+define service {
+    use cmr621-generic-service
+    host_name {{ device.id }}
+    service_description Associated wireless clients
+    check_command check_mikrotik_clients_cmr621!{{ device.min_clients | default(wifi.min_clients) }}
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
+    max_check_attempts 3
+    check_interval 5
+    retry_interval 1
+}
+{% endif %}
 {% for interface in device.interfaces | default([]) %}
 {% if interface.expected_up | default(true) %}
 define service {

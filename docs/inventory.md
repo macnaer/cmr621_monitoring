@@ -25,6 +25,9 @@ see the synchronisation section of the README.
 | `enabled` | whether the checks of the device run |
 | `resource_checks` | render the CPU load and memory usage services of a MikroTik device, default `false`, set only after the HOST-RESOURCES-MIB objects are confirmed |
 | `power_checks` | render the `Power supply` service of a Cisco device, default `false`, set only after the ENTITY-MIB and CISCO-ENTITY-FRU-CONTROL-MIB objects are confirmed |
+| `capsman_role` | `controller` or `cap` on a WiFi device, selects which wireless service the template renders, absent on every other device |
+| `expected_caps` | the number of CAPs the inventory assigns to a controller, the registered CAPs service of the controller compares against it |
+| `min_clients` | the minimum number of clients of a CAP, overrides `thresholds.wifi.min_clients`, `0` keeps the service informational |
 | `snmp_profile` | the SNMP credential profile, currently one shared read-only community |
 | `ipam_address` | the address the IPAM reports, kept for comparison |
 | `ipam_tags` | the IPAM tags of the record, the audit trail of the host group classification |

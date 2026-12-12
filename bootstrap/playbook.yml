@@ -123,6 +123,14 @@
         group: "{{ omd_site }}"
         mode: "0755"
 
+    - name: Install the MIKROTIK-MIB wireless plugin
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/plugins/check_mikrotik_wifi_cmr621.py"
+        dest: "/omd/sites/{{ omd_site }}/local/lib/nagios/plugins/check_mikrotik_wifi_cmr621"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0755"
+
     - name: Install the Cisco power supply plugin
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/plugins/check_cisco_power_cmr621.py"
