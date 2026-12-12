@@ -123,6 +123,14 @@
         group: "{{ omd_site }}"
         mode: "0755"
 
+    - name: Install the Telegram notification script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/scripts/notify_telegram_cmr621.sh"
+        dest: "/omd/sites/{{ omd_site }}/local/lib/nagios/plugins/notify_telegram_cmr621"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0755"
+
     - name: Create the STP plugin state directory
       ansible.builtin.file:
         path: "/omd/sites/{{ omd_site }}/var/check_stp_cmr621"
@@ -201,6 +209,14 @@
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/nagios/contacts.cfg"
         dest: "/omd/sites/{{ omd_site }}/etc/naemon/conf.d/cmr621-contacts.cfg"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0644"
+
+    - name: Install the Telegram notification commands
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/nagios/notifications.cfg"
+        dest: "/omd/sites/{{ omd_site }}/etc/naemon/conf.d/cmr621-notifications.cfg"
         owner: "{{ omd_site }}"
         group: "{{ omd_site }}"
         mode: "0644"

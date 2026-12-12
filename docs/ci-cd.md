@@ -7,7 +7,7 @@ rebuilt and restarted in place.
 ## Pipeline stages
 
 1. Checkout the repository on the agent.
-2. Verify the agent: Docker, Docker Compose, and the presence of both secret
+2. Verify the agent: Docker, Docker Compose, and the presence of the secret
    files.
 3. Validate the Compose file and parse the Ansible playbook and inventory
    YAML.
@@ -183,13 +183,15 @@ would delete the secrets. The secrets stay in
 Secret values stay on the server and are never copied into the workspace or
 printed. `compose.yaml` reads them from `${SECRETS_DIR:-./secrets}`, and the
 pipeline sets `SECRETS_DIR=/home/master/cmr621_monitoring/secrets` on the
-agent. The pipeline only checks that both files exist.
+agent. The pipeline only checks that the two secret files and `secrets/.env`
+exist.
 
 Keep the secret files readable by the deployment administrator only:
 
 ```sh
 chmod 600 /home/master/cmr621_monitoring/secrets/omd_admin_password
 chmod 600 /home/master/cmr621_monitoring/secrets/snmp_community
+chmod 600 /home/master/cmr621_monitoring/secrets/.env
 ```
 
 ## Telegram build notifications
