@@ -21,10 +21,13 @@ services:
     volumes:
       - omd-sites:/omd/sites
       - ./bootstrap:/root/ansible_dropin:ro
+      # Mount the secrets directory read-only so the notification script can
+      # read secrets/.env when it exists. A missing file only disables the
+      # Telegram alerts, it does not stop the container from starting.
+      - ${SECRETS_DIR:-./secrets}:/run/cmr621-secrets:ro
     secrets:
       - omd_admin_password
       - snmp_community
-      - telegram_env
 
 volumes:
   omd-sites:
@@ -34,5 +37,3 @@ secrets:
     file: ${SECRETS_DIR:-./secrets}/omd_admin_password
   snmp_community:
     file: ${SECRETS_DIR:-./secrets}/snmp_community
-  telegram_env:
-    file: ${SECRETS_DIR:-./secrets}/.env

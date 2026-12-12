@@ -183,8 +183,9 @@ would delete the secrets. The secrets stay in
 Secret values stay on the server and are never copied into the workspace or
 printed. `compose.yaml` reads them from `${SECRETS_DIR:-./secrets}`, and the
 pipeline sets `SECRETS_DIR=/home/master/cmr621_monitoring/secrets` on the
-agent. The pipeline only checks that the two secret files and `secrets/.env`
-exist.
+agent. The pipeline checks that the two secret files exist and only warns
+when `secrets/.env` is absent, because a missing `.env` disables the
+monitoring alerts but does not stop the deployment.
 
 Keep the secret files readable by the deployment administrator only:
 

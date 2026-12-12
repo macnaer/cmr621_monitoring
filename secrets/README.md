@@ -27,9 +27,10 @@ The initial configuration assumes one shared community. The community is stored 
   | `TELEGRAM_TOKEN_CMR621` | `TELEGRAM_TOKEN_CMR621` | `TELEGRAM_TOKEN_CMR621` |
   | `TELEGRAM_CHAT_ID_CMR621` | `CHAT_ID_CMR621` | `TELEGRAM_CHAT_ID_CMR621` |
 
-  The monitoring container reads this same file (as the `telegram_env` Docker
-  secret) to send the monitoring alerts, see `../docs/checks.md`, so the file
-  must exist with both keys even when the Jenkins notifications are not used.
+  The monitoring container reads this same file from the read-only mount of
+  the secrets directory to send the monitoring alerts, see `../docs/checks.md`.
+  The file is optional: when it is missing the monitoring alerts are simply
+  disabled, the deployment still starts.
 
 - `.env.example` shows the same format without any secret value.
 
