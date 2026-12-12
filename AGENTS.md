@@ -89,6 +89,17 @@ rules from the repository.
 | `cmr621-troubleshoot` | checks or host groups behave unexpectedly, the web interface shows something unexpected, a verification script fails on Livestatus data |
 | `cmr621-checks` | a check is added or changed, a threshold changes, the device set or its host groups change, a device is enabled |
 | `cmr621-ipam-sync` | the IPAM changed, devices are added or removed, the host group classification is questioned |
+| `cmr621-runbooks` | an alert needs an operator runbook, a check or threshold changes while a runbook exists, the T2 theme or the runbook template changes |
+
+### The commands of this repository
+
+The prompt templates live in `.opencode/commands/` and OpenCode exposes them
+as slash commands.
+
+| Command | Purpose |
+| --- | --- |
+| `/runbook` | create or update an alert runbook from the pasted alert |
+| `/verify-deploy` | verify the deployed state after a deployment, read-only |
 
 ## Documentation
 
@@ -100,6 +111,7 @@ The operational knowledge lives in `docs/`, linked from the README:
 - `docs/inventory.md` — the inventory schema, the rendering rules, the validations.
 - `docs/planned-checks.md` — the checks that are planned but not implemented, per device class.
 - `docs/troubleshooting.md` — the known failure modes, their causes and the diagnostics.
+- `docs/runbooks/` — the HTML operator runbooks, one page per alert and host, in the shared T2 theme.
 
 Keep the documents in sync with the configuration. A change that alters the
 behavior they describe belongs in the same pull request as the document

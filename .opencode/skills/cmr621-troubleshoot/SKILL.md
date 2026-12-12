@@ -28,11 +28,18 @@ description: Diagnose the running Naemon core and Thruk of the CMR621 monitoring
   every contact. The contact points at the Telegram commands in
   `bootstrap/nagios/notifications.cfg` and the always-on period in
   `bootstrap/nagios/contacts.cfg`.
+- A contact without `host_notification_options` and
+  `service_notification_options` matches no state, so every alert is
+  suppressed with "no contacts found for notification purposes" and
+  "notifications disabled for current object state". The options live on the
+  contact in `bootstrap/nagios/contacts.cfg` and have to match the
+  `cmr621-generic-*` templates.
 
 ## Where the details live
 
 - The failure modes with their causes and diagnostics:
   `../../../docs/troubleshooting.md`
+- The per alert triage for the operators: `../../../docs/runbooks/`
 - The operational procedures: `../../../docs/runbook.md`
 - The state comparison of the core: `../../../docs/ci-cd.md` under
   "Verifying the applied configuration"

@@ -4,6 +4,16 @@ The operational procedures of the CMR621 monitoring stack. The deployment
 itself is described in [ci-cd.md](ci-cd.md), the failures and their causes
 are in [troubleshooting.md](troubleshooting.md).
 
+## Alert runbooks
+
+The operator runbook for an individual alert lives in `runbooks/`, one HTML
+page per alert and host, for example
+[runbooks/sw3.academy-memory-usage.html](runbooks/sw3.academy-memory-usage.html)
+for the Memory usage warning of the switch. The pages share the `t2.css`
+theme, open offline and print readably. Add or update one with the
+`cmr621-runbooks` skill; the index and the conventions are in
+[runbooks/README.md](runbooks/README.md).
+
 ## Deploy
 
 The normal path is the Jenkins pipeline: a merge to `main` is deployed by the
