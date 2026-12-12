@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runbook // Memory usage on sw3.academy // CMR621</title>
+<meta name="description" content="Operator runbook for the Memory usage WARNING on the Cisco switch sw3.academy (10.7.99.6).">
+<link rel="stylesheet" href="t2.css">
+</head>
+<body>
+<div class="t2-scanlines" aria-hidden="true"></div>
+
+<main class="t2-shell">
+
+  <header class="t2-hud">
+    <div class="t2-hud__bar">
+      <span class="t2-hud__brand">SKYNET <strong>//</strong> NOC DIAGNOSTIC LINK</span>
+      <span class="t2-hud__signal"><span class="t2-pip" aria-hidden="true"></span> telemetry live</span>
+      <span>node cmr621 &middot; omd demo</span>
+    </div>
+
+    <p class="t2-kicker">Runbook &middot; service alert</p>
+    <h1 class="t2-title">Memory usage<span class="t2-cursor" aria-hidden="true">_</span></h1>
+    <p class="t2-subtitle">
+      sw3.academy &middot; 10.7.99.6 &middot; Cisco IOS switch &middot; host groups
+      <code class="t2-inline">network_devices</code>
+      <code class="t2-inline">cisco_switches</code>
+    </p>
+
+    <dl class="t2-meta">
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Host</dt>
+        <dd class="t2-meta__value">sw3.academy</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Address</dt>
+        <dd class="t2-meta__value">10.7.99.6</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Service</dt>
+        <dd class="t2-meta__value">Memory usage</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Current state</dt>
+        <dd class="t2-meta__value"><span class="t2-state t2-state--warning">Warning</span></dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Duration</dt>
+        <dd class="t2-meta__value">6d 20h</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Thresholds</dt>
+        <dd class="t2-meta__value">warning 80% &middot; critical 90%</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Check command</dt>
+        <dd class="t2-meta__value">check_<wbr>nwc_<wbr>memory_<wbr>cmr621</dd>
+      </div>
+      <div class="t2-meta__item">
+        <dt class="t2-meta__label">Contact / channel</dt>
+        <dd class="t2-meta__value">omdadmin &middot; Telegram</dd>
+      </div>
+    </dl>
+  </header>
+
+  <section class="t2-panel" aria-labelledby="signal">
+    <h2 class="t2-panel__title" id="signal"><span class="t2-panel__index">01</span> Signal</h2>
+
+    <pre class="t2-output"><span class="t2-output__tag">Plugin output, verbatim</span>WARNING - mempool Processor usage is 84.69%, mempool I/O usage is 57.02%, mempool Driver text usage is 0.00%</pre>
+
+    <p class="t2-hint">
+      The state has been WARNING for 6d 20h. This is a steady condition, not a
+      spike: the reading sits above the warning threshold and below the
+      critical one, and the check has not recovered on its own.
+    </p>
+
+    <table class="t2-table">
+      <caption>Pool by pool</caption>
+      <thead>
+        <tr>
+          <th scope="col">Memory pool</th>
+          <th scope="col">Usage</th>
+          <th scope="col">Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Processor</td>
+          <td>84.69%</td>
+          <td>Above warning 80%, below critical 90%. This single pool raises the WARNING.</td>
+        </tr>
+        <tr>
+          <td>I/O</td>
+          <td>57.02%</td>
+          <td>Below warning. Not a factor in this alert.</td>
+        </tr>
+        <tr>
+          <td>Driver text</td>
+          <td>0.00%</td>
+          <td>The pool exists on the platform but holds no allocation. Normal for this IOS image, not a fault.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="measure">
+    <h2 class="t2-panel__title" id="measure"><span class="t2-panel__index">02</span> What the check measures</h2>
+
+    <p>
+      The service runs the shipped plugin
+      <code class="t2-inline">check_nwc_health</code> with
+      <code class="t2-inline">--mode=memory-usage</code> over SNMPv2c, read-only
+      community. On a Cisco device the plugin walks
+      <code class="t2-inline">CISCO-MEMORY-POOL-MIB</code>
+      (<code class="t2-inline">1.3.6.1.4.1.9.9.48.1.1</code>) and reports the used
+      share of every pool: Processor, I/O and the platform specific pools such
+      as Driver text.
+    </p>
+
+    <table class="t2-table">
+      <caption>Object definition</caption>
+      <thead>
+        <tr>
+          <th scope="col">Parameter</th>
+          <th scope="col">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Command</td><td><code>check_nwc_memory_cmr621!80!90</code></td></tr>
+        <tr><td>Warning / critical</td><td>80% / 90% of the used pool memory</td></tr>
+        <tr><td>Check interval</td><td>5 minutes</td></tr>
+        <tr><td>Max attempts / retry</td><td>3 / 1 minute</td></tr>
+        <tr><td>Template</td><td><code>bootstrap/templates/devices.cfg.j2</code></td></tr>
+        <tr><td>Command definition</td><td><code>bootstrap/nagios/commands.cfg</code></td></tr>
+        <tr><td>Threshold source</td><td><code>bootstrap/inventory/devices.yml</code>, <code>thresholds.memory</code></td></tr>
+      </tbody>
+    </table>
+
+    <p class="t2-hint">
+      The service is an indicator of control-plane memory pressure, not of
+      traffic forwarding. A switch can forward at line rate while this service
+      is in WARNING.
+    </p>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="triage">
+    <h2 class="t2-panel__title" id="triage"><span class="t2-panel__index">03</span> Triage</h2>
+
+    <ol class="t2-steps">
+      <li>
+        <h3>Confirm the state and its history in Thruk</h3>
+        <p>
+          Open <a href="https://10.7.99.103:8443">https://10.7.99.103:8443</a>
+          as <code class="t2-inline">omdadmin</code>, go to the host
+          <code class="t2-inline">sw3.academy</code> and open the service
+          <code class="t2-inline">Memory usage</code>. Compare the service
+          detail with the state history and the notification log.
+        </p>
+        <ul class="t2-list">
+          <li>Flat line at 84-85% for days: a platform baseline, not a leak.</li>
+          <li>Slow, monotonic growth: suspect a leak or a failing process.</li>
+          <li>Sawtooth: a process allocates and frees memory, often normal.</li>
+        </ul>
+      </li>
+
+      <li>
+        <h3>Reproduce the plugin from the monitoring VM</h3>
+        <p>
+          Run the exact command of the service inside the monitoring
+          container. Read the community interactively so the secret never
+          appears in the shell history or in a log.
+        </p>
+<pre class="t2-code"><code>sudo docker compose -p cmr621_monitoring exec monitoring su - demo -c bash
+
+# inside the container
+read -rsp 'SNMP community: ' SNMP_COMMUNITY; echo
+/omd/sites/demo/lib/nagios/plugins/check_nwc_health \
+  --hostname=10.7.99.6 \
+  --community="$SNMP_COMMUNITY" \
+  --protocol=2c \
+  --mode=memory-usage \
+  --warning=80 --critical=90
+unset SNMP_COMMUNITY</code></pre>
+        <p class="t2-hint">
+          The plugin may be installed under
+          <code class="t2-inline">local/lib/nagios/plugins</code> instead; use
+          <code class="t2-inline">ls /omd/sites/demo/lib/nagios/plugins/check_nwc_health</code>
+          to confirm the path. The community lives in the OMD resource file as
+          <code class="t2-inline">$USER2$</code> and must not be copied into
+          tickets or chat.
+        </p>
+      </li>
+
+      <li>
+        <h3>Read the pools on the switch itself</h3>
+        <p>Log in to sw3.academy over SSH and collect:</p>
+<pre class="t2-code"><code>show memory statistics
+show memory summary
+show processes memory sorted | exclude 0
+show logging | include MALLOCFAIL</code></pre>
+        <p>
+          <code class="t2-inline">show memory statistics</code> lists, per pool,
+          <em>Head</em>, <em>Total(b)</em>, <em>Used(b)</em>,
+          <em>Free(b)</em>, <em>Lowest(b)</em> and <em>Largest(b)</em>. Compare
+          <em>Largest(b)</em> with <em>Free(b)</em>: when the largest
+          contiguous block is a small fraction of the free memory, the pool is
+          fragmented even though the percentage looks acceptable.
+        </p>
+        <p>
+          No <code class="t2-inline">%SYS-2-MALLOCFAIL</code> line means the
+          switch has not failed an allocation yet. That keeps the urgency low
+          even while the percentage is above warning.
+        </p>
+      </li>
+
+      <li>
+        <h3>Query the MIB directly when the plugin result is in doubt</h3>
+<pre class="t2-code"><code>read -rsp 'SNMP community: ' SNMP_COMMUNITY; echo
+snmpwalk -v2c -c "$SNMP_COMMUNITY" 10.7.99.6 1.3.6.1.4.1.9.9.48.1.1
+unset SNMP_COMMUNITY</code></pre>
+        <p class="t2-hint">
+          Run it on a host that has <code class="t2-inline">snmpwalk</code>, or
+          skip this step: the plugin output in step 2 reads the same table.
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="remediation">
+    <h2 class="t2-panel__title" id="remediation"><span class="t2-panel__index">04</span> Remediation</h2>
+
+    <h3>Stable plateau, no MALLOCFAIL, largest block healthy</h3>
+    <p>
+      The image runs with a high processor pool baseline. Acknowledge the
+      alert, record the measured values in the ticket and leave the device in
+      service. Reviewing the thresholds is a separate change: it needs the
+      approval of the responsible engineer and a Git change to the inventory,
+      never a live edit on the VM.
+    </p>
+
+    <h3>Slow growth or a known heavy process</h3>
+    <ul class="t2-list">
+      <li>
+        Take <code class="t2-inline">show processes memory sorted</code> twice,
+        at least 24 hours apart, and compare the same process names. A process
+        that only grows is the leak candidate.
+      </li>
+      <li>
+        Check the running IOS version for a known memory defect, then open a
+        Cisco TAC case with <code class="t2-inline">show tech-support</code>
+        attached.
+      </li>
+      <li>
+        If the leak degrades the control plane, plan a reload in a maintenance
+        window rather than reloading on the spot.
+      </li>
+    </ul>
+
+    <h3>Fragmentation or a pool close to critical</h3>
+    <ul class="t2-list">
+      <li>
+        Back up the configuration first:
+        <code class="t2-inline">copy running-config startup-config</code> and
+        keep an off-device copy.
+      </li>
+      <li>
+        Schedule the reload for the agreed window, for example
+        <code class="t2-inline">reload at 02:00</code>, and cancel it with
+        <code class="t2-inline">reload cancel</code> if the window is withdrawn.
+      </li>
+      <li>
+        A reload clears the pools. It is a mitigation, not a fix: a leak
+        returns, and the runbook then becomes the evidence for the vendor case.
+      </li>
+    </ul>
+
+    <div class="t2-callout t2-callout--danger">
+      <span class="t2-callout__tag">Hard limits</span>
+      Never reload a production switch, clear counters or change a threshold
+      without the explicit approval of the responsible engineer. The monitoring
+      configuration is changed in Git and deployed by the pipeline only.
+    </div>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="escalation">
+    <h2 class="t2-panel__title" id="escalation"><span class="t2-panel__index">05</span> Escalation</h2>
+
+    <table class="t2-table">
+      <caption>Who acts, and when</caption>
+      <thead>
+        <tr>
+          <th scope="col">Level</th>
+          <th scope="col">Trigger</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>On duty operator</td>
+          <td>WARNING received</td>
+          <td>Triage steps 1-3, acknowledge, record the values.</td>
+        </tr>
+        <tr>
+          <td>Network engineer</td>
+          <td>CRITICAL, any MALLOCFAIL, growth across 24h, or fragmentation</td>
+          <td>Decide on mitigation, maintenance window and vendor case.</td>
+        </tr>
+        <tr>
+          <td>Cisco TAC</td>
+          <td>Confirmed leak or repeated CRITICAL after a reload</td>
+          <td>Case with <code>show tech-support</code> and the two process snapshots.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="t2-hint">
+      Every state transition is delivered to the Telegram chat of the
+      <code class="t2-inline">omdadmin</code> contact: WARNING, CRITICAL and
+      UNKNOWN, plus the OK recovery, re-notified hourly while the state stays
+      non-OK.
+    </p>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="verify">
+    <h2 class="t2-panel__title" id="verify"><span class="t2-panel__index">06</span> Verification and closure</h2>
+
+    <ol class="t2-steps">
+      <li>
+        <h3>Re-run the check</h3>
+        <p>
+          Reschedule the service in Thruk and confirm the plugin reports the
+          same state with fresh performance data. A manual run in step 2 that
+          disagrees with the core points at the check schedule, not the device.
+        </p>
+      </li>
+      <li>
+        <h3>Watch for the recovery</h3>
+        <p>
+          When the usage drops below 80% the service returns to OK and the
+          contact receives the recovery message.
+        </p>
+      </li>
+      <li>
+        <h3>Observe for 24 hours</h3>
+        <p>
+          After a reload or mitigation, keep the service in view for a day and
+          compare the new baseline with the recorded one. Close the ticket with
+          the before and after values.
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="t2-panel" aria-labelledby="related">
+    <h2 class="t2-panel__title" id="related"><span class="t2-panel__index">07</span> References</h2>
+    <ul class="t2-list">
+      <li><a href="../checks.md">docs/checks.md</a> &mdash; the deployed checks, their commands and thresholds.</li>
+      <li><a href="../inventory.md">docs/inventory.md</a> &mdash; the inventory schema and the rendering rules.</li>
+      <li><a href="../troubleshooting.md">docs/troubleshooting.md</a> &mdash; known failure modes and diagnostics.</li>
+      <li><a href="../runbook.md">docs/runbook.md</a> &mdash; deploy, rollback and rotation procedures.</li>
+      <li><code>bootstrap/inventory/devices.yml</code> &mdash; the sw3.academy object and its thresholds.</li>
+    </ul>
+  </section>
+
+  <footer class="t2-footer">
+    <span><strong>File</strong> docs/runbooks/sw3.academy-memory-usage.html</span>
+    <span><strong>Alert captured</strong> 2026-12-12</span>
+    <span><strong>Theme</strong> t2.css</span>
+  </footer>
+
+</main>
+</body>
+</html>
