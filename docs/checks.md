@@ -22,7 +22,7 @@ of the device.
 | Hardware health | `check_nwc_hardware_health_cmr621` | enabled Cisco switches | the thresholds of the vendor, read by the plugin |
 | STP topology changes | `check_stp_changes_cmr621` | enabled Cisco switches | per VLAN: warning above 6 changes in 60 min, critical when new changes keep arriving in 3 checks in a row |
 | CAPsMAN registered CAPs | `check_mikrotik_caps_cmr621` | WiFi controllers | critical below the expected CAP count |
-| Associated wireless clients | `check_mikrotik_clients_cmr621` | WiFi CAPs | warning below 1 client |
+| Associated wireless clients | `check_mikrotik_clients_cmr621` | WiFi CAPs | informational until a minimum is set, warning below it |
 | Interface status | `check_nwc_interface_status_cmr621` | the interfaces of the inventory | expected up |
 | Interface utilization | `check_nwc_interface_usage_cmr621` | the interfaces of the inventory | warning 80%, critical 90% of the link speed |
 | Interface errors | `check_nwc_interface_errors_cmr621` | the interfaces of the inventory | the plugin defaults, calibrated later |
@@ -177,8 +177,12 @@ wireless objects of MIKROTIK-MIB (`1.3.6.1.4.1.14988`):
   holds fewer rows than `expected_caps` in the inventory. The state column is
   reported verbatim until its enumeration is confirmed on the device.
 - `Associated wireless clients` on the CAPs (`capsman_role: cap`): it reads
-  `mtxrWlRtabEntryCount` (`.1.3.6.1.4.1.14988.1.1.1.4`); WARNING below
-  `thresholds.wifi.min_clients`, a CAP that serves nobody.
+  `mtxrWlRtabEntryCount` (`.1.3.6.1.4.1.14988.1.1.1.4`); WARNING when the
+  count stays below the minimum. On CAPsMAN the clients may live in the
+  table of the controller instead of the local registration table of the
+  CAP, so the minimum is 0 by default (`thresholds.wifi.min_clients`) and
+  the service stays informational until the live survey shows where the
+  clients are counted; a positive `min_clients` on a device entry arms it.
 
 The wireless tables of MIKROTIK-MIB are populated only by the firmwares that
 implement them. A firmware that does not populate them ends the check with

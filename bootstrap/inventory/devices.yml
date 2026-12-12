@@ -22,6 +22,9 @@ admin_contact: omdadmin
 #                     clients services of docs/planned-checks.md
 #   expected_caps     the number of CAPs assigned to the controller, only
 #                     with capsman_role: controller
+#   min_clients   the minimum number of clients a CAP must serve, overrides
+#                 thresholds.wifi.min_clients; 0 keeps the service
+#                 informational, set it after the live survey
 #   ipam_address the address that the IPAM reports, kept for comparison
 #   ipam_tags    the IPAM tags the device carries, the audit trail of the
 #                hostgroup classification
@@ -58,10 +61,13 @@ thresholds:
     window_minutes: 60
     critical_sustained_checks: 3
   wifi:
-    # An access point that serves no client is a coverage hole that nobody
-    # notices while the host is up; the controllers carry the expected CAP
+    # On CAPsMAN the associated clients may live in the table of the
+    # controller instead of the local registration table of the CAP, so the
+    # default minimum is 0 and the service stays informational. Set a
+    # positive min_clients on a device entry once the live survey confirms
+    # where the clients are counted. The controllers carry the expected CAP
     # count in the device entry instead.
-    min_clients: 1
+    min_clients: 0
 
 devices:
   - id: rtr1.academy

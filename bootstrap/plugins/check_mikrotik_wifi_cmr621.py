@@ -16,8 +16,11 @@ The plugin reads the wireless objects of MIKROTIK-MIB
              holds fewer rows than the number the inventory expects.
     clients  on an access point, `mtxrWlRtabEntryCount`
              (`.1.3.6.1.4.1.14988.1.1.1.4`): the number of associated
-             clients. WARNING when it stays below the minimum, a CAP that
-             serves nobody.
+             clients. WARNING when it stays below the minimum. On CAPsMAN
+             the clients may live in the table of the controller instead of
+             the local registration table of the CAP, so the minimum is 0
+             by default and the service stays informational until the live
+             survey shows where the clients are counted.
 
     OK        the count satisfies the threshold
     WARNING   the client count stays below the minimum
@@ -45,7 +48,9 @@ CAPS_REMOTE_TABLE = ".1.3.6.1.4.1.14988.1.1.1.11"
 CAPS_REMOTE_COUNT = ".1.3.6.1.4.1.14988.1.1.1.10"
 RTAB_ENTRY_COUNT = ".1.3.6.1.4.1.14988.1.1.1.4"
 
-# Columns of mtxrWlCMRemoteTable, the row index is column 1
+# Columns of mtxrWlCMRemoteTable. The entry OID is table.1 and every
+# instance appends the column first and the row index last:
+# table.1.<column>.<row-index>, the SNMP order of a columnar table.
 CAP_NAME_COLUMN = 2
 CAP_STATE_COLUMN = 3
 CAP_ADDRESS_COLUMN = 4
@@ -114,13 +119,18 @@ def registered_caps(address, community, timeout):
     rows = {}
     prefix = CAPS_REMOTE_TABLE + ".1."
     for line in output.splitlines():
-        oid, separator, value = line.partition(" = ")
-        if not separator or not oid.startswith(prefix):
+        # snmpwalk -Oq prints "OID value" separated by a single space,
+        # there is no " = " separator in this format
+        parts = line.split(None, 1)
+        if len(parts) != 2:
             continue
-        parts = oid[len(prefix):].split(".")
-        if len(parts) != 2 or not all(part.isdigit() for part in parts):
+        oid, value = parts
+        if not oid.startswith(prefix):
             continue
-        row, column = int(parts[0]), int(parts[1])
+        rest = oid[len(prefix):].split(".")
+        if len(rest) != 2 or not all(part.isdigit() for part in rest):
+            continue
+        column, row = int(rest[0]), int(rest[1])
         rows.setdefault(row, {})[column] = value.strip().strip('"')
     caps = []
     for row in sorted(rows):
@@ -155,7 +165,13 @@ def main():
         raise PluginError("invalid thresholds")
 
     if args.mode == "caps":
-        caps = registered_caps(args.hostname, args.community, args.timeout)
+        try:
+            caps = registered_caps(args.hostname, args.community, args.timeout)
+        except PluginError:
+            # A firmware that does not populate the table fails the walk
+            # altogether; the entry count scalar below is the last resort
+            # before UNKNOWN.
+            caps = []
         count = len(caps)
         if count == 0:
             # The table walk is empty: fall back to the entry count scalar

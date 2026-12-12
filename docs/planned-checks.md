@@ -334,10 +334,10 @@ wireless state is partial and has to be verified first.
 | Board health | MikroTik devices | low | medium | the MIKROTIK-MIB objects |
 | Default route and next hop | edge router | medium | high | the routing protocol |
 | PoE budget | switches | medium | medium | not applicable, no PoE |
-| Associated clients | WiFi devices | high | high | the wireless objects confirmed |
+| Associated clients (implemented in Git) | WiFi devices | high | high | the wireless objects confirmed |
 | Radio state | WiFi devices | high | high | the wireless objects confirmed |
 | CAP registration | WiFi devices | high | high | CAPsMAN coverage confirmed |
-| Registered CAPs | controllers | high | high | CAPsMAN coverage confirmed |
+| Registered CAPs (implemented in Git) | controllers | high | high | CAPsMAN coverage confirmed |
 | Hardware health | Cisco devices | low | medium | deployed for the switches |
 | STP topology changes | switches | low | medium | deployed, thresholds to calibrate |
 | Port security | switches | medium | medium | port security not confirmed |

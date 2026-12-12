@@ -45,5 +45,6 @@ check_copied_file() {
 check_copied_file "$workspace/bootstrap/nagios/hostgroups.cfg" "$site/cmr621-hostgroups.cfg"
 check_copied_file "$workspace/bootstrap/nagios/commands.cfg" "$site/cmr621-commands.cfg"
 check_copied_file "$workspace/bootstrap/plugins/check_stp_changes_cmr621.py" "/omd/sites/demo/local/lib/nagios/plugins/check_stp_changes_cmr621"
+check_copied_file "$workspace/bootstrap/plugins/check_mikrotik_wifi_cmr621.py" "/omd/sites/demo/local/lib/nagios/plugins/check_mikrotik_wifi_cmr621"
 
 echo "the configuration of revision $revision is applied"
