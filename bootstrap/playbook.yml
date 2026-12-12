@@ -115,6 +115,23 @@
         group: "{{ omd_site }}"
         mode: "0755"
 
+    - name: Install the default route check plugin
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/plugins/check_default_route.py"
+        dest: "/omd/sites/{{ omd_site }}/local/lib/nagios/plugins/check_default_route"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0755"
+
+    - name: Store the default route plugin community in a runtime-only file
+      ansible.builtin.copy:
+        content: "{{ snmp_community }}"
+        dest: "/omd/sites/{{ omd_site }}/etc/naemon/default-route-community"
+        owner: "{{ omd_site }}"
+        group: "{{ omd_site }}"
+        mode: "0600"
+      no_log: true
+
     - name: Install the STP topology change plugin
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/plugins/check_stp_changes_cmr621.py"

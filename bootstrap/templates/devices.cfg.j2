@@ -58,6 +58,19 @@ define service {
     check_interval 5
     retry_interval 1
 }
+{% if device.id == 'rtr1.academy' %}
+{% set route = monitoring_inventory.thresholds.default_route %}
+define service {
+    use generic-service
+    host_name {{ device.id }}
+    service_description Default route and next hop reachability
+    check_command check_default_route_cmr621
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
+    max_check_attempts {{ route.max_check_attempts }}
+    check_interval {{ route.check_interval }}
+    retry_interval {{ route.retry_interval }}
+}
+{% endif %}
 {% if 'cisco_switches' in device.hostgroups %}
 
 define service {
