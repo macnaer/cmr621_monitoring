@@ -13,14 +13,14 @@ The initial configuration assumes one shared community. The community is stored 
 
 ## Telegram
 
-- `.env`: the Telegram bot token and the chat id for the Jenkins build notifications. One `KEY=value` pair per line:
+- `.env`: the Telegram bot token and the chat id for the Jenkins build notifications and the monitoring alerts. One `KEY=value` pair per line:
 
       TELEGRAM_TOKEN_CMR621=...
       TELEGRAM_CHAT_ID_CMR621=...
 
   Use underscores in the key names. Shell tools cannot use hyphens in variable names, and the file must stay readable by ordinary shell tooling.
 
-  The pipeline never reads this file. Its values are the source for the two Jenkins Secret text credentials. Create or update both credentials in the Jenkins credential store after every rotation, and keep this file in sync with them.
+  The Jenkins Secret text credentials are the source of truth. During a deployment the pipeline writes this file from them. Create or update both credentials in the Jenkins credential store after every rotation.
 
   | `secrets/.env` key | Jenkins credential ID | Pipeline variable |
   | --- | --- | --- |
