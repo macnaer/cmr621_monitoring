@@ -185,7 +185,9 @@ printed. `compose.yaml` reads them from `${SECRETS_DIR:-./secrets}`, and the
 pipeline sets `SECRETS_DIR=/home/master/cmr621_monitoring/secrets` on the
 agent. The pipeline checks that the two secret files exist and only warns
 when `secrets/.env` is absent, because a missing `.env` disables the
-monitoring alerts but does not stop the deployment.
+monitoring alerts but does not stop the deployment. The deploy stage writes
+`secrets/.env` from the `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`
+credentials on every deployment, so the file needs no manual maintenance.
 
 Keep the secret files readable by the deployment administrator only:
 

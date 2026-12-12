@@ -140,23 +140,18 @@ the devices to the monitoring server, and use a high-entropy value.
 ## Rotate the Telegram bot token and chat id
 
 The monitoring alerts and the Jenkins build notifications share the same
-Telegram bot and chat. The token and the chat id live in two places that must
-stay in sync after a rotation: the Jenkins Secret text credentials
-`TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`, and `secrets/.env` on the VM
-(keys `TELEGRAM_TOKEN_CMR621` and `TELEGRAM_CHAT_ID_CMR621`). The monitoring
-container reads `secrets/.env` from the read-only mount of the secrets
-directory; the alerts are disabled when the file is absent.
+Telegram bot and chat. The token and the chat id live in the Jenkins Secret
+text credentials `TELEGRAM_TOKEN_CMR621` and `CHAT_ID_CMR621`. During a
+deployment the pipeline writes them to `secrets/.env` on the VM, which the
+monitoring container reads from the read-only mount of the secrets directory.
+A missing or stale credential only disables the alerts, it never blocks the
+deployment.
 
-To rotate, update the bot with BotFather, edit the two `KEY=value` lines in
-`secrets/.env` on the VM and recreate the container:
-
-```sh
-sudo chmod 600 /home/master/cmr621_monitoring/secrets/.env
-sudo docker compose -p cmr621_monitoring up -d --force-recreate
-```
-
-Then update both Jenkins credentials so the pipeline keeps notifying the same
-chat.
+To rotate, update the bot with BotFather and change the two Jenkins Secret
+text credentials. Deploy `main` again; the pipeline regenerates `secrets/.env`
+from the new credentials on the next build. A manual `secrets/.env` is
+otherwise only a local convenience copy and is overwritten on every
+deployment.
 
 ## The persistent volume
 

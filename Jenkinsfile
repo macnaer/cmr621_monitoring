@@ -134,6 +134,28 @@ pipeline {
             previousRevision = ''
           }
           echo "Deploying revision ${revision}. The deployed revision is ${previousRevision ?: 'none'}"
+          // Refresh secrets/.env from the Jenkins credentials before the
+          // deploy, so the monitoring container always gets the current bot
+          // token and chat id. A failure only warns and never blocks the
+          // deployment; a missing .env just leaves the alerts disabled.
+          try {
+            withCredentials([
+              string(credentialsId: 'TELEGRAM_TOKEN_CMR621', variable: 'TELEGRAM_TOKEN_CMR621'),
+              string(credentialsId: 'CHAT_ID_CMR621', variable: 'TELEGRAM_CHAT_ID_CMR621')
+            ]) {
+              sh(label: 'Write secrets/.env from the Jenkins credentials', script: """
+                set -eu
+                umask 077
+                env_file="\${SECRETS_DIR}/.env"
+                tmp_file="\$(mktemp "\${env_file}.XXXXXX")"
+                printf 'TELEGRAM_TOKEN_CMR621=%s\\nTELEGRAM_CHAT_ID_CMR621=%s\\n' "\$TELEGRAM_TOKEN_CMR621" "\$TELEGRAM_CHAT_ID_CMR621" > "\$tmp_file"
+                chmod 600 "\$tmp_file"
+                mv "\$tmp_file" "\$env_file"
+              """)
+            }
+          } catch (err) {
+            echo "WARNING: could not write ${SECRETS_DIR}/.env, the monitoring Telegram alerts stay disabled: ${err}"
+          }
           try {
             // The revision reaches the container through the Compose
             // environment, the playbook records it in the generated
