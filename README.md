@@ -9,8 +9,9 @@ the `main` branch to the monitoring VM.
 - Host: Ubuntu Server 26.04 VM with Docker Compose.
 - Runtime: OMD Labs 5.70 container, configured to use Naemon and Thruk.
 - Configuration source of truth: this Git repository.
-- CI: a Jenkins pipeline on the remote-docker agent deploys the main branch
-  to the monitoring VM.
+- CI: GitHub Actions validates every pull request and push to main
+  (`.github/workflows/validate.yml`), while a Jenkins pipeline on the
+  remote-docker agent deploys the main branch to the monitoring VM.
 - Notifications: monitoring alerts to Telegram are intentionally deferred to
   the final implementation phase. The Jenkins pipeline already reports its
   own build results to Telegram.

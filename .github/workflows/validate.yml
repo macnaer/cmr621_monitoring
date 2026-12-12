@@ -1,0 +1,45 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate configuration
+    runs-on: ubuntu-latest
+    env:
+      SECRETS_DIR: ci-secrets
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create placeholder secrets
+        run: |
+          mkdir -p ci-secrets
+          printf 'ci-placeholder-password\n' > ci-secrets/omd_admin_password
+          printf 'public-ro\n' > ci-secrets/snmp_community
+          printf 'TELEGRAM_TOKEN_CMR621=ci-placeholder-token\nTELEGRAM_CHAT_ID_CMR621=ci-placeholder-chat\n' > ci-secrets/.env
+
+      - name: Validate Compose file
+        run: docker compose config -q
+
+      - name: Validate YAML
+        run: python3 -c "import sys, yaml; [yaml.safe_load(open(f, encoding='utf-8')) for f in sys.argv[1:]]" bootstrap/playbook.yml bootstrap/inventory/devices.yml
+
+      - name: Build image
+        run: docker compose build
+
+      - name: Check Ansible playbook syntax
+        run: docker compose run --rm --no-deps --entrypoint ansible-playbook monitoring --syntax-check /root/ansible_dropin/playbook.yml
+
+      - name: Validate Naemon configuration in a scratch container
+        run: |
+          docker run --rm \
+            -e CMR621_REVISION=ci \
+            -v "$PWD/bootstrap:/root/ansible_dropin:ro" \
+            -v "$PWD/ci-secrets/omd_admin_password:/run/secrets/omd_admin_password:ro" \
+            -v "$PWD/ci-secrets/snmp_community:/run/secrets/snmp_community:ro" \
+            --entrypoint ansible-playbook \
+            cmr621/omd-labs-monitoring:1.0 -i localhost, -c local /root/ansible_dropin/playbook.yml
