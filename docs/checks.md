@@ -23,7 +23,7 @@ of the device.
 | Power supply | `check_cisco_power_cmr621` | enabled Cisco devices with `power_checks: true`, today `rtr1.academy` | no numeric threshold: a single supply on is OK with a note, a missing second supply is WARNING, off or not functioning is CRITICAL, unknown is UNKNOWN |
 | STP topology changes | `check_stp_changes_cmr621` | enabled Cisco switches | per VLAN: warning above 6 changes in 60 min, critical when new changes keep arriving in 3 checks in a row |
 | CAPsMAN registered CAPs | `check_mikrotik_caps_cmr621` | WiFi controllers | critical below the expected CAP count |
-| Associated wireless clients | `check_mikrotik_clients_cmr621` | WiFi CAPs | informational until a minimum is set, warning below it |
+| Associated wireless clients | `check_mikrotik_clients_cmr621` | WiFi CAPs with `clients_checks: true`, today none | informational until a minimum is set, warning below it; disabled after the 2026-12-12 survey, the firmware does not populate the table |
 | Interface status | `check_nwc_interface_status_cmr621` | the interfaces of the inventory | expected up |
 | Interface utilization | `check_nwc_interface_usage_cmr621` | the interfaces of the inventory | warning 80%, critical 90% of the link speed |
 | Interface errors | `check_nwc_interface_errors_cmr621` | the interfaces of the inventory | the plugin defaults, calibrated later |
@@ -185,17 +185,25 @@ wireless objects of MIKROTIK-MIB (`1.3.6.1.4.1.14988`):
   table of the controller instead of the local registration table of the
   CAP, so the minimum is 0 by default (`thresholds.wifi.min_clients`) and
   the service stays informational until the live survey shows where the
-  clients are counted; a positive `min_clients` on a device entry arms it.
+  clients are counted; a positive `min_clients` on a device entry arms it,
+   and the service renders only with `clients_checks: true`, see below.
 
 The wireless tables of MIKROTIK-MIB are populated only by the firmwares that
 implement them. A firmware that does not populate them ends the check with
 UNKNOWN, `MIKROTIK-MIB ... not populated by this firmware`, instead of a
-false OK. The services are implemented in Git but not deployed yet; confirm
-the objects from the monitoring VM before the deployment:
+false OK. The live survey of 2026-12-12, run through the deployed services,
+confirmed both outcomes: `mtxrWlCMRemoteTable` is populated on the
+controllers and the `CAPsMAN registered CAPs` service is active
+(`wifi.academy` reported 3 of 4 expected CAPs), while the current CAP
+firmware does not populate `mtxrWlRtabEntryCount` and every clients check
+ends in that UNKNOWN. To stop the hourly re-notification the template
+renders the clients service only with `clients_checks: true`, which no CAP
+carries today. Re-arm it after a firmware upgrade, or after a walk of the
+controller confirms an alternative object:
 
 ```sh
 snmpwalk -v2c -c <community> 172.16.1.2 1.3.6.1.4.1.14988.1.1.1.11
-snmpget -v2c -c <community> 172.16.0.1 1.3.6.1.4.1.14988.1.1.1.4
+snmpwalk -v2c -c <community> 172.16.1.2 1.3.6.1.4.1.14988  # an alternative client object, if a firmware gains one
 ```
 
 ## Power supply
@@ -310,6 +318,10 @@ the [index](runbooks/README.md) lists the alerts that are covered.
 
 ## What is intentionally absent
 
+- The `Associated wireless clients` check is absent on the CAPs: the current
+  firmware does not populate `mtxrWlRtabEntryCount`, the 2026-12-12 live
+  survey ended in UNKNOWN, and the inventory keeps `clients_checks` false
+  until a firmware upgrade or a confirmed alternative object.
 - The MikroTik WiFi controllers and access points receive no CPU and memory
   checks, because their HOST-RESOURCES-MIB objects are not confirmed yet and
   the inventory does not set `resource_checks` for them.

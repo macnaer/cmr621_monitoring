@@ -14,13 +14,13 @@ it opens offline and prints readably.
 | [rtr1.academy-power-supply.html](rtr1.academy-power-supply.html) | Power supply, CRITICAL when a supply is off or not functioning | `rtr1.academy` (10.7.0.101) |
 | [wifi.academy-registered-caps.html](wifi.academy-registered-caps.html) | Registered CAPs, critical below 4 | `wifi.academy` (172.16.1.2) |
 | [wifi.school-registered-caps.html](wifi.school-registered-caps.html) | Registered CAPs, critical below 3 | `wifi.school` (192.168.1.2) |
-| [cap.floor1.academy-associated-wireless-clients.html](cap.floor1.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor1.academy` (172.16.0.1) |
-| [cap.floor2.academy-associated-wireless-clients.html](cap.floor2.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor2.academy` (172.16.0.2) |
-| [cap.floor3.academy-associated-wireless-clients.html](cap.floor3.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor3.academy` (172.16.0.3) |
-| [cap.floor1-kz.academy-associated-wireless-clients.html](cap.floor1-kz.academy-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor1-kz.academy` (172.16.0.4) |
-| [cap.floor1.school-associated-wireless-clients.html](cap.floor1.school-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor1.school` (192.168.0.1) |
-| [cap.floor2.school-associated-wireless-clients.html](cap.floor2.school-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor2.school` (192.168.0.2) |
-| [cap.floor4.school-associated-wireless-clients.html](cap.floor4.school-associated-wireless-clients.html) | Associated wireless clients, informational at minimum 0 | `cap.floor4.school` (192.168.0.4) |
+| [cap.floor1.academy-associated-wireless-clients.html](cap.floor1.academy-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor1.academy` (172.16.0.1) |
+| [cap.floor2.academy-associated-wireless-clients.html](cap.floor2.academy-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor2.academy` (172.16.0.2) |
+| [cap.floor3.academy-associated-wireless-clients.html](cap.floor3.academy-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor3.academy` (172.16.0.3) |
+| [cap.floor1-kz.academy-associated-wireless-clients.html](cap.floor1-kz.academy-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor1-kz.academy` (172.16.0.4) |
+| [cap.floor1.school-associated-wireless-clients.html](cap.floor1.school-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor1.school` (192.168.0.1) |
+| [cap.floor2.school-associated-wireless-clients.html](cap.floor2.school-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor2.school` (192.168.0.2) |
+| [cap.floor4.school-associated-wireless-clients.html](cap.floor4.school-associated-wireless-clients.html) | Associated wireless clients, disabled in the inventory until the CAP firmware populates the MIB | `cap.floor4.school` (192.168.0.4) |
 
 ## Conventions
 

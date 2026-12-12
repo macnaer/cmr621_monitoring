@@ -135,7 +135,7 @@ define service {
     retry_interval 1
 }
 {% endif %}
-{% if device.vendor == 'mikrotik' and device.capsman_role | default('') == 'cap' %}
+{% if device.vendor == 'mikrotik' and device.capsman_role | default('') == 'cap' and device.clients_checks | default(false) | bool %}
 {% set wifi = monitoring_inventory.thresholds.wifi %}
 
 define service {
