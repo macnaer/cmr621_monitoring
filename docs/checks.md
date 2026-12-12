@@ -15,6 +15,7 @@ of the device.
 
 | Check | Command | Device class | Thresholds |
 | --- | --- | --- | --- |
+| Default route and next hop reachability | `check_default_route_cmr621` | `rtr1.academy` only | 4 attempts, 1-minute retry (proposed) |
 | Host alive | `check-host-alive` | every enabled device | 3 attempts |
 | SNMP agent and uptime | `check_snmp_sysuptime_cmr621` | enabled network devices | critical below 600 s (60000 TimeTicks), 3 attempts |
 | CPU load | `check_nwc_cpu_cmr621`, `check_mikrotik_cpu_cmr621` | enabled Cisco devices and `gw1.academy` | warning 80%, critical 95% |
@@ -201,3 +202,30 @@ the Telegram notifications are implemented, the no-op commands are replaced.
   they receive the ICMP host check only, with no SNMP, RTSP or ONVIF checks.
 - Monitoring alerts to Telegram are deferred, the pipeline notifications are
   a separate concern.
+
+## Default route and next hop reachability
+
+Implemented in this change, pending validation and deployment approval.
+The service is rendered only for the enabled Cisco router `rtr1.academy`.
+The plugin queries the standard IPv4 `ipRouteTable` over SNMPv2c and uses
+ICMP from the monitoring container to the returned next hop. It returns OK
+(0) for a valid route and responding hop, CRITICAL (2) for a missing or
+invalid default route in a readable table or a nonresponding hop, and
+UNKNOWN (3) for unreadable/incomplete data or execution errors.
+
+The runtime-only community file is installed by Ansible from the existing
+Docker secret with mode 0600. The plugin supplies the community through a
+private temporary Net-SNMP configuration file, not process arguments.
+
+The proposed schedule is a five-minute normal interval and four attempts
+one minute apart (approximately three minutes from first failure to HARD
+CRITICAL). Confirm and calibrate the retry policy before deployment.
+The standard legacy table may not represent multiple next hops or be exposed
+by the device; an empty or unsupported table is UNKNOWN. ICMP reachability
+from the monitoring container does not prove Internet connectivity from the
+router. Confirm table support, route type and ICMP reachability from the
+monitoring container before approving merge or deployment.
+
+Offline tests (no network or real credentials):
+`python3 -m unittest discover -s tests -p test_default_route.py -v`.
+Full OMD/Naemon validation and live device validation remain required.

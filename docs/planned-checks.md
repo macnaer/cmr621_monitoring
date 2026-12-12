@@ -47,6 +47,8 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.25.2.3.1     # hrStorageTable
 
 ## 1. Default route and next hop reachability
 
+**Status:** implementation proposed; see [checks.md](checks.md). Live device compatibility and deployment approval are pending.
+
 - **Detects:** the uplink is physically up, but there is no route to the
   internet, or the next hop does not answer. The router stays reachable from
   the management network, so the host check stays green.

@@ -8,5 +8,5 @@
 FROM consol/omd-labs-debian:v5.70
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends apache2-utils snmp \
+    && apt-get install -y --no-install-recommends apache2-utils snmp iputils-ping \
     && rm -rf /var/lib/apt/lists/*

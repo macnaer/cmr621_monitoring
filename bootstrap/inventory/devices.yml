@@ -53,6 +53,12 @@ thresholds:
     window_minutes: 60
     critical_sustained_checks: 3
 
+  # Proposed convergence allowance; calibrate against the actual routing policy.
+  default_route:
+    max_check_attempts: 4
+    check_interval: 5
+    retry_interval: 1
+
 devices:
   - id: rtr1.academy
     alias: rtr1.academy (Cisco ISR4431/K9)
