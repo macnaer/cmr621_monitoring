@@ -63,6 +63,7 @@ pipeline {
       steps {
         sh 'docker compose config -q'
         sh 'python3 -c "import sys, yaml; [yaml.safe_load(open(f, encoding=\'utf-8\')) for f in sys.argv[1:]]" bootstrap/playbook.yml bootstrap/inventory/devices.yml'
+        sh 'python3 -m unittest discover -s tests -v'
       }
     }
 

@@ -24,6 +24,7 @@ see the synchronisation section of the README.
 | `address` | the address Naemon polls |
 | `enabled` | whether the checks of the device run |
 | `resource_checks` | render the CPU load and memory usage services of a MikroTik device, default `false`, set only after the HOST-RESOURCES-MIB objects are confirmed |
+| `power_checks` | render the `Power supply` service of a Cisco device, default `false`, set only after the ENTITY-MIB and CISCO-ENTITY-FRU-CONTROL-MIB objects are confirmed |
 | `capsman_role` | `controller` or `cap` on a WiFi device, selects which wireless service the template renders, absent on every other device |
 | `expected_caps` | the number of CAPs the inventory assigns to a controller, the registered CAPs service of the controller compares against it |
 | `min_clients` | the minimum number of clients of a CAP, overrides `thresholds.wifi.min_clients`, `0` keeps the service informational |
@@ -52,10 +53,12 @@ site configuration. Three rules decide what appears in the core:
 The services of a device are rendered only when the device is enabled and
 its kind is `network`. A MikroTik device receives the CPU load and memory
 usage services only when `resource_checks` is `true`; the Cisco devices
-receive them from the vendor branch without the flag.
+receive them from the vendor branch without the flag. A Cisco device receives
+the `Power supply` service only when `power_checks` is `true`.
 
-`gw1.academy` is the only device with `resource_checks: true` today. The
-objects it relies on are documented in [checks.md](checks.md).
+`gw1.academy` is the only device with `resource_checks: true` today.
+`rtr1.academy` is the only device with `power_checks: true`. The objects they
+rely on are documented in [checks.md](checks.md).
 
 ## The validations of the playbook
 

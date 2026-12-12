@@ -1,9 +1,10 @@
 # Planned checks per device class
 
 Additional checks, on top of the checks that are already implemented: host
-alive, SNMP agent and uptime, for the enabled Cisco devices and the MikroTik
-router gw1.academy CPU load and memory usage, and, for the interfaces in
-scope, status, utilization, errors and discards.
+alive, SNMP agent and uptime, the power supply state of rtr1.academy, for the
+enabled Cisco devices the CPU load and memory usage, for the MikroTik router
+gw1.academy CPU load and memory usage, and, for the interfaces in scope,
+status, utilization, errors and discards.
 
 Status of the document: planning. Most of the checks below are not implemented
 yet. The implemented checks carry a Status line and are documented in
@@ -24,7 +25,13 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.4        # ipRouteTable
 snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.13    # CISCO-ENVMON-MIB
 snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.14    # CISCO-POWER-REDUNDANCY-MIB
 snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.109   # CISCO-PROCESS-MIB
+snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.47.1.1.1.1.5  # ENTITY-MIB entPhysicalClass
+snmpwalk -v2c -c <community> <address> 1.3.6.1.4.1.9.9.117       # CISCO-ENTITY-FRU-CONTROL-MIB
 ```
+
+On `rtr1.academy` the `CISCO-ENVMON-MIB` and
+`CISCO-POWER-REDUNDANCY-MIB` walks return `No Such Object` on IOS-XE 17.9.5a.
+The power supply check uses the last two walks, see the section below.
 
 For the MikroTik devices, gw1.academy, wifi.academy, wifi.school and the
 seven CAPs. RouterOS 7 exposes its own MIB, some objects depend on the
@@ -90,15 +97,33 @@ snmpwalk -v2c -c <community> <address> 1.3.6.1.2.1.25.2.3.1     # hrStorageTable
 
 - **Detects:** one power supply of the router failed. The device keeps
   running, but without any redundancy, so the next failure takes the edge
-  router down.
-- **Implementation:** CISCO-POWER-REDUNDANCY-MIB, `ciscoPowerSupplyStatus`,
-  and CISCO-ENVMON-MIB, `ciscoEnvMonSupplyStatus`. The exact objects have to
-  be read from the device, the MIB is not necessarily implemented.
-- **State:** OK for every supply, CRITICAL when a supply is not OK, or when
-  the redundancy is lost while the device still runs.
-- **Note:** a router with a single power supply can never report redundancy.
-  The check has to report the absence of the object as an unknown state
-  instead of a failure.
+  router down. A router with a single supply has no redundancy to lose, the
+  check reports that state with a note.
+- **Implementation:** ENTITY-MIB, `entPhysicalClass`
+  (`1.3.6.1.2.1.47.1.1.1.1.5`), `entPhysicalName` and `entPhysicalDescr`,
+  plus CISCO-ENTITY-FRU-CONTROL-MIB, `cefcFRUOperState`
+  (`1.3.6.1.4.1.9.9.117.1.1.2.1.2`). The originally planned
+  CISCO-POWER-REDUNDANCY-MIB and CISCO-ENVMON-MIB are not implemented on
+  this IOS-XE release, both walks return `No Such Object`. Only an entity of
+  class `powerSupply(6)` with a `cefcFRUOperState` row is a physical supply;
+  the logical `Power Supply 0` entity without a FRU row is ignored. The
+  plugin is `bootstrap/plugins/check_cisco_power_cmr621.py`, it resolves the
+  entities by their class, no index is hardcoded.
+- **State:** OK when every counted supply is on; a single supply adds the
+  note that redundancy is not available. WARNING when an additional
+  `powerSupply(6)` entity is `notPresent` while another supply is on, the
+  device runs without redundancy. CRITICAL when a supply is `off` or
+  `notFunctioning`. UNKNOWN when the state is `unknown`, no supply is
+  present or no FRU-controlled supply is found.
+- **Note:** the router has one installed 250W AC supply, one power cable and
+  an empty `Power Supply Bay 1` of class `container(5)`. The platform does
+  not expose the redundancy state, so the check cannot distinguish a
+  single-supply chassis from a two-supply chassis with an empty bay. The
+  single-supply OK result is deliberate, a permanent UNKNOWN would alert
+  while the router is healthy.
+- **Status:** implemented in Git as the `Power supply` service of
+  `rtr1.academy`, pending deployment. The objects were confirmed on the
+  device on 2026-12-12, see [checks.md](checks.md).
 
 ## 4. Inlet temperature
 
@@ -342,7 +367,7 @@ wireless state is partial and has to be verified first.
 | STP topology changes | switches | low | medium | deployed, thresholds to calibrate |
 | Port security | switches | medium | medium | port security not confirmed |
 | DHCP pool usage | MikroTik router | high | medium | the DHCP objects or the API |
-| Power supply | edge router | medium | medium | the REDUNDANCY objects |
+| Power supply (implemented) | edge router | medium | medium | ENTITY-MIB and FRU control confirmed |
 
 The wireless checks are the most valuable and the most uncertain at the same
 time. The SNMP coverage of the wireless state of RouterOS 7 decides whether
@@ -357,14 +382,16 @@ the state column.
 - `bootstrap/nagios/commands.cfg`: the check commands. The plain SNMP checks,
   the restart check, the route check and the interface checks are
   `check_snmp` queries. The hardware health of the Cisco devices goes through
-  `check_nwc_health`. The CPU and memory checks of `gw1.academy` use
-  `check_nwc_health` with `--servertype=generic_hostresources` and the
-  HOST-RESOURCES-MIB. The remaining MikroTik checks need either a
-  MIKROTIK-MIB aware plugin or plain `check_snmp` queries against the
-  confirmed objects.
+  `check_nwc_health`. The power supply of `rtr1.academy` uses the local plugin
+  `check_cisco_power_cmr621`, which the playbook installs next to the STP
+  plugin. The CPU and memory checks of `gw1.academy` use `check_nwc_health`
+  with `--servertype=generic_hostresources` and the HOST-RESOURCES-MIB. The
+  remaining MikroTik checks need either a MIKROTIK-MIB aware plugin or plain
+  `check_snmp` queries against the confirmed objects.
 - `bootstrap/templates/devices.cfg.j2`: the services, in a branch per vendor
   and device class. The template renders the Cisco specific checks for
-  `vendor == 'cisco'`, and the CPU and memory services for
+  `vendor == 'cisco'`, the power supply service when the device carries
+  `power_checks: true`, and the CPU and memory services for
   `vendor == 'mikrotik'` when the device carries `resource_checks: true`.
 - `bootstrap/inventory/devices.yml`: the thresholds next to the existing CPU
   and memory thresholds, and the inventory entries that carry the expected

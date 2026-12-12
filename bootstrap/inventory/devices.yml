@@ -17,6 +17,9 @@ admin_contact: omdadmin
 #                render the CPU load and memory usage services of a MikroTik
 #                device, default false until the HOST-RESOURCES-MIB objects are
 #                confirmed on the device
+#   power_checks render the Power supply service of a Cisco device, default
+#                false until the ENTITY-MIB and CISCO-ENTITY-FRU-CONTROL-MIB
+#                objects are confirmed on the device
 #   capsman_role      controller or cap for a WiFi device; the role drives
 #                     the CAPsMAN registered CAPs and the Associated wireless
 #                     clients services of docs/planned-checks.md
@@ -77,6 +80,10 @@ devices:
     vendor: cisco
     address: 10.7.0.101
     enabled: true
+    # The router exposes one installed power supply through ENTITY-MIB and
+    # CISCO-ENTITY-FRU-CONTROL-MIB. CISCO-ENVMON-MIB and
+    # CISCO-POWER-REDUNDANCY-MIB are not implemented on this IOS-XE release.
+    power_checks: true
     snmp_profile: network_ro
     ipam_address: 10.5.5.2
     ipam_tags: [cisco, router]

@@ -58,6 +58,19 @@ define service {
     check_interval 5
     retry_interval 1
 }
+
+{% if device.power_checks | default(false) | bool %}
+define service {
+    use cmr621-generic-service
+    host_name {{ device.id }}
+    service_description Power supply
+    check_command check_cisco_power_cmr621
+    contacts {{ monitoring_inventory.admin_contact | default('omdadmin', true) }}
+    max_check_attempts 3
+    check_interval 5
+    retry_interval 1
+}
+{% endif %}
 {% if 'cisco_switches' in device.hostgroups %}
 
 define service {
