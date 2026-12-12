@@ -47,6 +47,34 @@ commands that `bootstrap/nagios/notifications.cfg` defines, and carries the
 always-on period. Do not remove the commands or the period, the configuration
 check fails without them.
 
+## A contact without notification options never receives alerts
+
+**Symptom.** The notification commands and periods exist and the contact has
+notifications enabled, but no message ever reaches Telegram. The Naemon log
+shows every alert as suppressed:
+
+```
+SERVICE CONTACT NOTIFICATION SUPPRESSED: omdadmin;<host>;<service>;Notifications disabled for current object state.
+SERVICE NOTIFICATION SUPPRESSED: <host>;<service>;No notification sent, because no contacts were found for notification purposes.
+```
+
+**Cause.** The states and the cadence were set in the `cmr621-generic-*`
+templates, but the contact `omdadmin` had no
+`host_notification_options`/`service_notification_options` of its own. Naemon
+filters each contact by those options, so a contact without them never matches
+the current state and is dropped with "notifications disabled for current
+object state" and "no contacts found".
+
+**Fix.** Set the options on the contact itself, matching the templates:
+
+```
+host_notification_options d,u,r
+service_notification_options w,u,c,r
+```
+
+`bootstrap/nagios/contacts.cfg` carries them now. Keep them in sync with the
+`cmr621-generic-*` templates in `bootstrap/nagios/notifications.cfg`.
+
 ## Livestatus omits the column names when Columns: is used
 
 **Symptom.** A script that sends `Columns: name ...` and reads the first row
