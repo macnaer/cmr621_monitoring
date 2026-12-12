@@ -11,6 +11,7 @@ it opens offline and prints readably.
 | Runbook | Alert | Host |
 | --- | --- | --- |
 | [sw3.academy-memory-usage.html](sw3.academy-memory-usage.html) | Memory usage, warning at 80% | `sw3.academy` (10.7.99.6) |
+| [rtr1.academy-power-supply.html](rtr1.academy-power-supply.html) | Power supply, CRITICAL when a supply is off or not functioning | `rtr1.academy` (10.7.0.101) |
 
 ## Conventions
 

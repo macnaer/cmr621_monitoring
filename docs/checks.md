@@ -20,6 +20,7 @@ of the device.
 | CPU load | `check_nwc_cpu_cmr621`, `check_mikrotik_cpu_cmr621` | enabled Cisco devices and `gw1.academy` | warning 80%, critical 95% |
 | Memory usage | `check_nwc_memory_cmr621`, `check_mikrotik_memory_cmr621` | enabled Cisco devices and `gw1.academy` | warning 80%, critical 90% |
 | Hardware health | `check_nwc_hardware_health_cmr621` | enabled Cisco switches | the thresholds of the vendor, read by the plugin |
+| Power supply | `check_cisco_power_cmr621` | enabled Cisco devices with `power_checks: true`, today `rtr1.academy` | no numeric threshold: a single supply on is OK with a note, a missing second supply is WARNING, off or not functioning is CRITICAL, unknown is UNKNOWN |
 | STP topology changes | `check_stp_changes_cmr621` | enabled Cisco switches | per VLAN: warning above 6 changes in 60 min, critical when new changes keep arriving in 3 checks in a row |
 | Interface status | `check_nwc_interface_status_cmr621` | the interfaces of the inventory | expected up |
 | Interface utilization | `check_nwc_interface_usage_cmr621` | the interfaces of the inventory | warning 80%, critical 90% of the link speed |
@@ -94,10 +95,12 @@ The check has these limits:
   TimeTicks, so this is not expected.
 
 Every network device with an address is enabled. The CPU and memory checks
-run on the Cisco devices and on the MikroTik router `gw1.academy`. The other
-MikroTik devices receive the host alive and the SNMP agent and uptime checks
-until their resource objects are confirmed. The cameras stay disabled, they
-have no address yet. The interfaces in scope
+run on the Cisco devices and on the MikroTik router `gw1.academy`. The
+`Power supply` check runs on `rtr1.academy`, which carries
+`power_checks: true`; the Cisco switches keep the hardware health check. The
+other MikroTik devices receive the host alive and the SNMP agent and uptime
+checks until their resource objects are confirmed. The cameras stay disabled,
+they have no address yet. The interfaces in scope
 are resolved by name through the plugin, never by a hardcoded ifIndex:
 
 | Device | Interface | Role |
@@ -163,6 +166,83 @@ The services are rendered only for a MikroTik device with
 flag; the WiFi controllers and the access points keep the host and uptime
 checks only.
 
+## Power supply
+
+`rtr1.academy` runs the `Power supply` service with the plugin
+`bootstrap/plugins/check_cisco_power_cmr621.py`, which the playbook installs
+into `/omd/sites/demo/local/lib/nagios/plugins`. The service is rendered only
+for a Cisco device with `power_checks: true` in the inventory; today only the
+router carries the flag.
+
+The planned check referred to `CISCO-ENVMON-MIB` and
+`CISCO-POWER-REDUNDANCY-MIB`. Both are not implemented on the IOS-XE 17.9.5a
+image of the router: a walk of `1.3.6.1.4.1.9.9.13` and
+`1.3.6.1.4.1.9.9.14` returns `No Such Object`. The plugin uses the objects
+that the device does expose:
+
+| Object | OID | Use |
+| --- | --- | --- |
+| `entPhysicalClass` | `1.3.6.1.2.1.47.1.1.1.1.5` | select the entities of class `powerSupply(6)` |
+| `entPhysicalName` | `1.3.6.1.2.1.47.1.1.1.1.7` | name of the supply in the output |
+| `entPhysicalDescr` | `1.3.6.1.2.1.47.1.1.1.1.2` | model description of the supply |
+| `cefcFRUOperState` | `1.3.6.1.4.1.9.9.117.1.1.2.1.2` | operational state of the FRU |
+
+Only an entity of class `powerSupply(6)` that also has a
+`cefcFRUOperState` row is counted as a physical supply. The plugin works by
+the entity index, no index is hardcoded. On the router:
+
+- entity `3` is `Power Supply Module 0`, a `250W AC Power Supply for Cisco
+  ISR4430`, with `cefcFRUOperState.3 = 2 (on)`;
+- entity `13` is `Power Supply 0`, also of class `powerSupply(6)`, but it has
+  no `cefcFRUOperState` row. It is a logical object, not a second physical
+  supply, and the plugin ignores it;
+- entity `22` is `Power Supply Bay 1` of class `container(5)`. It is an empty
+  bay, not a supply, and the plugin ignores it.
+
+| `cefcFRUOperState` | Meaning | Result |
+| --- | --- | --- |
+| `1` | `unknown` | UNKNOWN |
+| `2` | `on` | OK |
+| `3` | `off` | CRITICAL |
+| `4` | `notPresent` | WARNING when another supply is on, UNKNOWN when no supply is present |
+| `5` | `notFunctioning` | CRITICAL |
+| no row | not a physical supply | ignored |
+| no counted supply | the device exposes none | UNKNOWN |
+
+The router has one installed supply and one power cable. The check therefore
+returns OK with the note that redundancy is not available:
+
+    OK - 1 power supply on (Power Supply Module 0); single PSU, redundancy not available | psu_total=1 psu_on=1 psu_off=0
+    Power Supply Module 0 (entity 3): on, 250W AC Power Supply for Cisco ISR4430
+
+This is deliberate: a permanent UNKNOWN would alert on every check while the
+router is healthy. The check reports a single supply as OK with a note, and it
+reports CRITICAL when that supply is off or not functioning. If the device
+exposes an additional `powerSupply(6)` entity with `notPresent` while another
+one is on, the result is WARNING: the device runs without redundancy. The
+empty bay of this router is a `container(5)`, so the check cannot see it and
+the note stays the only redundancy statement.
+
+The service runs every five minutes with three attempts one minute apart.
+Every SNMP request shares a deadline of 30 seconds, below the service check
+timeout of the core. The plugin never prints the community.
+
+**Status:** implemented in Git, pending deployment. The objects above were
+confirmed on `rtr1.academy` on 2026-12-12; the service becomes active with the
+deployment of this revision.
+
+The check has these limits:
+
+- It reports the state of the supplies that the platform exposes. A supply
+  that is not modeled as a FRU-controlled `powerSupply(6)` entity is invisible.
+- The missing redundancy of a single-supply router cannot be detected by SNMP
+  on this platform, because IOS-XE does not implement
+  `CISCO-POWER-REDUNDANCY-MIB`.
+- A power feed failure that keeps the supply `on` (for example a failed PDU
+  outlet with a second feed still present) is outside this check.
+- Voltage, current and power sensors of the supply are not evaluated. The
+  temperature sensors of the router remain a separate, planned check.
+
 ## The commands
 
 The check commands are defined in `bootstrap/nagios/commands.cfg`. The SNMP
@@ -175,6 +255,10 @@ their rate state in `/omd/sites/demo/var/check_nwc_health`.
 TimeTicks and appends the colon of the Nagios range, so the rendered value is
 `-c 60000:`. The template computes `$ARG1$` from
 `thresholds.uptime.critical_seconds`.
+
+`check_cisco_power_cmr621` calls the local plugin with the host address and
+the `$USER2$` community. It has no threshold arguments: the state is derived
+from the operational state reported by the device.
 
 ## Notifications
 
@@ -200,8 +284,9 @@ the [index](runbooks/README.md) lists the alerts that are covered.
 - PoE checks are absent, the switches expose no POWER-ETHERNET-MIB objects.
 - Port security checks are absent, port security is not confirmed on the
   switches.
-- Hardware, temperature and power supply checks are absent on `rtr1.academy`
-  and the MikroTik devices, they are planned in
+- Temperature and hardware sensor checks are absent on `rtr1.academy`; the
+  power supply state is implemented as the `Power supply` service. The
+  MikroTik devices receive no hardware checks yet, they are planned in
   [planned-checks.md](planned-checks.md). The Cisco switches receive the
   hardware health check.
 - Cameras are outside the SNMP scope; once they are enabled and addressed,
