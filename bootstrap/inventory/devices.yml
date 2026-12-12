@@ -17,6 +17,11 @@ admin_contact: omdadmin
 #                render the CPU load and memory usage services of a MikroTik
 #                device, default false until the HOST-RESOURCES-MIB objects are
 #                confirmed on the device
+#   capsman_role      controller or cap for a WiFi device; the role drives
+#                     the CAPsMAN registered CAPs and the Associated wireless
+#                     clients services of docs/planned-checks.md
+#   expected_caps     the number of CAPs assigned to the controller, only
+#                     with capsman_role: controller
 #   ipam_address the address that the IPAM reports, kept for comparison
 #   ipam_tags    the IPAM tags the device carries, the audit trail of the
 #                hostgroup classification
@@ -52,6 +57,11 @@ thresholds:
     warning_changes_per_window: 6
     window_minutes: 60
     critical_sustained_checks: 3
+  wifi:
+    # An access point that serves no client is a coverage hole that nobody
+    # notices while the host is up; the controllers carry the expected CAP
+    # count in the device entry instead.
+    min_clients: 1
 
 devices:
   - id: rtr1.academy
@@ -134,6 +144,8 @@ devices:
     vendor: mikrotik
     address: 172.16.1.2
     enabled: true
+    capsman_role: controller
+    expected_caps: 4
     snmp_profile: network_ro
     ipam_address: 172.16.1.2
     ipam_tags: [mikrotik, router, routeros-7, WI-FI]
@@ -145,6 +157,8 @@ devices:
     vendor: mikrotik
     address: 192.168.1.2
     enabled: true
+    capsman_role: controller
+    expected_caps: 3
     snmp_profile: network_ro
     ipam_address: 192.168.1.2
     ipam_tags: [mikrotik, router, routeros-7, WI-FI]
@@ -159,6 +173,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 172.16.0.1
     ipam_tags: [mikrotik, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: cap.floor2.academy
@@ -170,6 +185,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 172.16.0.2
     ipam_tags: [mikrotik, routeros-7, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: cap.floor3.academy
@@ -181,6 +197,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 172.16.0.3
     ipam_tags: [mikrotik, routeros-7, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: cap.floor1-kz.academy
@@ -192,6 +209,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 172.16.0.4
     ipam_tags: [mikrotik, routeros-7, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: cap.floor1.school
@@ -203,6 +221,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 192.168.0.1
     ipam_tags: [mikrotik, routeros-7, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: cap.floor2.school
@@ -214,6 +233,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 192.168.0.2
     ipam_tags: [mikrotik, routeros-7, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: cap.floor4.school
@@ -225,6 +245,7 @@ devices:
     snmp_profile: network_ro
     ipam_address: 192.168.0.4
     ipam_tags: [mikrotik, routeros-7, WI-FI]
+    capsman_role: cap
     hostgroups: [network_devices, mikrotik_wifi_caps]
 
   - id: hikvision-camera-01

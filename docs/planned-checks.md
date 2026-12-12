@@ -272,6 +272,9 @@ wireless state is partial and has to be verified first.
   should serve clients, or when it exceeds the planned capacity of the AP.
 - **Note:** the zero client check has to know which access points are
   expected to serve clients, the inventory is the place for that.
+- **Status:** implemented in Git as the `Associated wireless clients` service
+  of the `cap.*` hosts, plugin `check_mikrotik_wifi_cmr621` in mode
+  `clients`, pending deployment and live confirmation of the objects.
 
 ## 2. Radio operational state
 
@@ -301,6 +304,9 @@ wireless state is partial and has to be verified first.
   verified, otherwise the count goes through the RouterOS API.
 - **State:** CRITICAL when the count drops below the number of CAPs that the
   inventory assigns to the controller.
+- **Status:** implemented in Git as the `CAPsMAN registered CAPs` service of
+  `wifi.academy` and `wifi.school`, plugin `check_mikrotik_wifi_cmr621` in
+  mode `caps`, pending deployment and live confirmation of the objects.
 
 ## 5. Board health and unexpected restart
 
